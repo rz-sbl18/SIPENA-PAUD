@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../core/data/sipena_store.dart';
 import '../../core/theme/sipena_theme.dart';
@@ -22,14 +23,64 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _phoneController = TextEditingController(text: '0812-2345-6789');
-  final _pinController = TextEditingController(text: '123456');
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _isLoading = false;
+  String? _errorText;
 
   @override
   void dispose() {
-    _phoneController.dispose();
-    _pinController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _signInWithEmail() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    if (email.isEmpty || password.isEmpty) {
+      setState(() => _errorText = 'Email dan kata sandi wajib diisi.');
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+      _errorText = null;
+    });
+
+    try {
+      await widget.store.signInWithEmail(email: email, password: password);
+      if (!mounted) return;
+      final isTeacherOrAdmin = email.toLowerCase().contains('guru') ||
+          email.toLowerCase().contains('admin');
+      if (isTeacherOrAdmin) {
+        widget.onEnterGuru();
+      } else {
+        widget.onEnterParent();
+      }
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      setState(() => _errorText = _mapAuthError(e.code));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _errorText = 'Gagal masuk: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  String _mapAuthError(String code) {
+    return switch (code) {
+      'user-not-found' || 'invalid-credential' =>
+        'Email atau kata sandi tidak sesuai.',
+      'wrong-password' => 'Kata sandi salah.',
+      'invalid-email' => 'Format email tidak valid.',
+      'user-disabled' => 'Akun ini telah dinonaktifkan.',
+      'too-many-requests' => 'Terlalu banyak percobaan. Coba lagi nanti.',
+      _ => 'Autentikasi gagal ($code).',
+    };
   }
 
   @override
@@ -72,7 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const Divider(),
                   const SizedBox(height: 18),
                   const Text(
-                    'Nomor Telepon Terdaftar',
+                    'Email Terdaftar',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -81,19 +132,21 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 6),
                   TextField(
-                    controller: _phoneController,
-                    keyboardType: TextInputType.phone,
+                    controller: _emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    enabled: !_isLoading,
                     style: SipenaTheme.tabularStyle(
                       size: 13.5,
                       weight: FontWeight.w500,
                     ),
                     decoration: const InputDecoration(
                       fillColor: SipenaColors.bg,
+                      hintText: 'contoh: wali@paudtunasceria.id',
                     ),
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'PIN Buku (6 Angka)',
+                    'Kata Sandi',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -102,14 +155,45 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 6),
                   TextField(
-                    controller: _pinController,
+                    controller: _passwordController,
                     obscureText: true,
-                    keyboardType: TextInputType.number,
-                    maxLength: 6,
+                    enabled: !_isLoading,
                     decoration: const InputDecoration(
                       fillColor: SipenaColors.bg,
-                      counterText: '',
+                      hintText: 'Minimal 6 karakter',
                     ),
+                  ),
+                  if (_errorText != null) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: SipenaColors.errorBg,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        _errorText!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: SipenaColors.error,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: _isLoading ? null : _signInWithEmail,
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 18,
+                            width: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: SipenaColors.surface,
+                            ),
+                          )
+                        : const Text('Masuk dengan Email'),
                   ),
                   const SizedBox(height: 20),
                   const Text(

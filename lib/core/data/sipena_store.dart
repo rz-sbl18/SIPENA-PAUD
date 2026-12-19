@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../models/app_user.dart';
@@ -6,6 +7,7 @@ import '../../models/parent_note.dart';
 import '../../models/school_announcement.dart';
 import '../../models/school_settings.dart';
 import '../../models/student_book.dart';
+import '../../repositories/firebase_sipena_repository.dart';
 import '../../repositories/sipena_repository.dart';
 
 export '../../core/constants/formatters.dart';
@@ -21,9 +23,27 @@ export '../../models/user_role.dart';
 /// rebuild dan berjalan normal dengan data in-memory dari [SipenaRepository].
 class SipenaStore extends ChangeNotifier {
   SipenaStore({SipenaRepository? repository})
-      : _repository = repository ?? InMemorySipenaRepository();
+      : _repository = repository ?? InMemorySipenaRepository() {
+    if (_repository is FirebaseSipenaRepository) {
+      _repository.attachListener(notifyListeners);
+    }
+  }
 
   final SipenaRepository _repository;
+
+  bool get isFirebaseBacked => _repository is FirebaseSipenaRepository;
+
+  User? get currentFirebaseUser => _repository is FirebaseSipenaRepository
+      ? _repository.currentFirebaseUser
+      : null;
+
+  @override
+  void dispose() {
+    if (_repository is FirebaseSipenaRepository) {
+      _repository.dispose();
+    }
+    super.dispose();
+  }
 
   List<StudentBook> get students => _repository.students;
   List<CashMutation> get mutations => _repository.mutations;
@@ -126,5 +146,48 @@ class SipenaStore extends ChangeNotifier {
   void updateSchoolSettings(SchoolSettings next) {
     _repository.updateSchoolSettings(next);
     notifyListeners();
+  }
+
+  Future<void> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    if (_repository is FirebaseSipenaRepository) {
+      await _repository.signInWithEmail(email: email, password: password);
+      notifyListeners();
+    }
+  }
+
+  Future<StudentBook> registerParentWithEmail({
+    required String bookNo,
+    required String activationCode,
+    required String email,
+    required String password,
+    required String phone,
+  }) async {
+    if (_repository is FirebaseSipenaRepository) {
+      final result = await _repository.registerParentWithEmail(
+        bookNo: bookNo,
+        activationCode: activationCode,
+        email: email,
+        password: password,
+        phone: phone,
+      );
+      notifyListeners();
+      return result;
+    }
+    return activateParentAccount(
+      bookNo: bookNo,
+      activationCode: activationCode,
+      phone: phone,
+      pin: '123456',
+    );
+  }
+
+  Future<void> signOut() async {
+    if (_repository is FirebaseSipenaRepository) {
+      await _repository.signOut();
+      notifyListeners();
+    }
   }
 }

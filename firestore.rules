@@ -1,0 +1,95 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isStaff() {
+      return isSignedIn() &&
+          (userDoc().role == 'admin' || userDoc().role == 'teacher');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && userDoc().role == 'admin';
+    }
+
+    function isParentOf(bookNo) {
+      return isSignedIn() &&
+          userDoc().role == 'parent' &&
+          userDoc().studentBookNo == bookNo;
+    }
+
+    // Koleksi minimal tanpa PII/saldo untuk validasi kode aktivasi saat registrasi wali murid.
+    match /activation_codes/{bookNo} {
+      allow read: if isSignedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isSignedIn() &&
+        resource.data.isUsed == false &&
+        request.resource.data.isUsed == true &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isUsed'])
+      );
+    }
+
+    // Siswa: hanya Staff atau orang tua pemilik (parentUid == uid) yang boleh membaca.
+    // Saat aktivasi orang tua, hanya field aktivasi yang boleh diubah (saldo/mutasi terkunci).
+    match /students/{bookNo} {
+      allow read: if isStaff() || (
+        isSignedIn() && resource.data.parentUid == request.auth.uid
+      );
+      allow create, delete: if isAdmin();
+      allow update: if isStaff() || (
+        isSignedIn() &&
+        resource.data.isParentActive == false &&
+        request.resource.data.isParentActive == true &&
+        request.resource.data.parentUid == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['isParentActive', 'phone', 'parentUid', 'parentEmail'])
+      );
+    }
+
+    // Mutasi: hanya Staff yang boleh mencatat; orang tua hanya boleh membaca milik anaknya.
+    match /mutations/{receiptNo} {
+      allow read: if isStaff() || isParentOf(resource.data.studentBookNo);
+      allow create: if isStaff();
+      allow update, delete: if false;
+    }
+
+    // Catatan penghubung: orang tua hanya boleh baca & buat untuk studentBookNo anaknya sendiri.
+    match /notes/{noteId} {
+      allow read: if isStaff() || isParentOf(resource.data.studentBookNo);
+      allow create: if isStaff() || isParentOf(request.resource.data.studentBookNo);
+      allow update, delete: if isStaff();
+    }
+
+    match /announcements/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+
+    // Profil pengguna: self-create wajib terkunci role == 'parent' dan field terbatas.
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isStaff());
+      allow create: if isAdmin() || (
+        isSignedIn() &&
+        request.auth.uid == uid &&
+        request.resource.data.role == 'parent' &&
+        request.resource.data.keys().hasOnly([
+          'name', 'roleLabel', 'role', 'phone',
+          'statusLabel', 'isPending', 'studentBookNo', 'email'
+        ])
+      );
+      allow update, delete: if isAdmin();
+    }
+
+    match /settings/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+  }
+}

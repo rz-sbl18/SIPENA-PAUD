@@ -27,4 +27,31 @@ class AppUser {
       isPending: isPending ?? this.isPending,
     );
   }
+
+  factory AppUser.fromMap(Map<String, dynamic> map) {
+    final roleName = (map['role'] ?? 'parent') as String;
+    final parsedRole = UserRole.values.firstWhere(
+      (r) => r.name == roleName,
+      orElse: () => UserRole.parent,
+    );
+    return AppUser(
+      name: (map['name'] ?? '') as String,
+      roleLabel: (map['roleLabel'] ?? '') as String,
+      role: parsedRole,
+      phone: (map['phone'] ?? '') as String,
+      statusLabel: (map['statusLabel'] ?? '') as String,
+      isPending: (map['isPending'] ?? false) as bool,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'name': name,
+      'roleLabel': roleLabel,
+      'role': role.name,
+      'phone': phone,
+      'statusLabel': statusLabel,
+      'isPending': isPending,
+    };
+  }
 }

@@ -58,4 +58,44 @@ class StudentBook {
       totalWithdrawals: totalWithdrawals ?? this.totalWithdrawals,
     );
   }
+
+  factory StudentBook.fromMap(Map<String, dynamic> map) {
+    return StudentBook(
+      bookNo: (map['bookNo'] ?? '') as String,
+      nis: (map['nis'] ?? '') as String,
+      name: (map['name'] ?? '') as String,
+      group: (map['group'] ?? '') as String,
+      guardianName: (map['guardianName'] ?? '') as String,
+      guardianRelation: (map['guardianRelation'] ?? '') as String,
+      phone: (map['phone'] ?? '') as String,
+      birthInfo: (map['birthInfo'] ?? '') as String,
+      address: (map['address'] ?? '') as String,
+      healthNote: (map['healthNote'] ?? '') as String,
+      activationCode: (map['activationCode'] ?? '') as String,
+      isParentActive: (map['isParentActive'] ?? false) as bool,
+      balance: ((map['balance'] ?? 0) as num).toInt(),
+      totalDeposits: ((map['totalDeposits'] ?? 0) as num).toInt(),
+      totalWithdrawals: ((map['totalWithdrawals'] ?? 0) as num).toInt(),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'bookNo': bookNo,
+      'nis': nis,
+      'name': name,
+      'group': group,
+      'guardianName': guardianName,
+      'guardianRelation': guardianRelation,
+      'phone': phone,
+      'birthInfo': birthInfo,
+      'address': address,
+      'healthNote': healthNote,
+      'activationCode': activationCode,
+      'isParentActive': isParentActive,
+      'balance': balance,
+      'totalDeposits': totalDeposits,
+      'totalWithdrawals': totalWithdrawals,
+    };
+  }
 }

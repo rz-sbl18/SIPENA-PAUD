@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../core/data/sipena_store.dart';
 import '../../core/theme/sipena_theme.dart';
@@ -20,17 +21,20 @@ class ParentRegisterScreen extends StatefulWidget {
 class _ParentRegisterScreenState extends State<ParentRegisterScreen> {
   final _bookController = TextEditingController(text: '25-A09');
   final _codeController = TextEditingController(text: 'TC-8841');
+  final _emailController = TextEditingController();
   final _phoneController = TextEditingController(text: '0813-2209-4418');
   final _pinController = TextEditingController(text: '240815');
   final _pinConfirmController = TextEditingController(text: '240815');
 
   StudentBook? _activatedStudent;
   String? _errorText;
+  bool _isLoading = false;
 
   @override
   void dispose() {
     _bookController.dispose();
     _codeController.dispose();
+    _emailController.dispose();
     _phoneController.dispose();
     _pinController.dispose();
     _pinConfirmController.dispose();
@@ -49,11 +53,63 @@ class _ParentRegisterScreenState extends State<ParentRegisterScreen> {
     return null;
   }
 
-  void _submit() {
-    if (_pinController.text.trim() != _pinConfirmController.text.trim()) {
-      setState(() => _errorText = 'Konfirmasi PIN harus sama persis.');
+  Future<void> _submit() async {
+    final password = _pinController.text.trim();
+    if (password != _pinConfirmController.text.trim()) {
+      setState(() => _errorText = 'Konfirmasi kata sandi/PIN harus sama persis.');
       return;
     }
+
+    if (widget.store.isFirebaseBacked) {
+      final email = _emailController.text.trim();
+      if (email.isEmpty || password.length < 6) {
+        setState(() => _errorText =
+            'Email wajib diisi dan kata sandi minimal 6 karakter.');
+        return;
+      }
+
+      setState(() {
+        _isLoading = true;
+        _errorText = null;
+      });
+
+      try {
+        final student = await widget.store.registerParentWithEmail(
+          bookNo: _bookController.text,
+          activationCode: _codeController.text,
+          email: email,
+          password: password,
+          phone: _phoneController.text,
+        );
+        if (!mounted) return;
+        setState(() {
+          _errorText = null;
+          _activatedStudent = student;
+        });
+      } on FirebaseAuthException catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _errorText = switch (e.code) {
+            'email-already-in-use' => 'Email ini sudah terdaftar.',
+            'invalid-email' => 'Format email tidak valid.',
+            'weak-password' => 'Kata sandi terlalu lemah (minimal 6 karakter).',
+            _ => 'Pendaftaran gagal (${e.code}).',
+          };
+        });
+      } on ArgumentError catch (err) {
+        if (!mounted) return;
+        setState(() => _errorText = err.message.toString());
+      } catch (e) {
+        if (!mounted) return;
+        setState(() => _errorText = 'Terjadi kesalahan: $e');
+      } finally {
+        if (mounted) {
+          setState(() => _isLoading = false);
+        }
+      }
+      return;
+    }
+
     try {
       final student = widget.store.activateParentAccount(
         bookNo: _bookController.text,
@@ -338,12 +394,21 @@ class _ParentRegisterScreenState extends State<ParentRegisterScreen> {
                 ],
                 const SizedBox(height: 16),
                 FilledButton(
-                  onPressed: _submit,
-                  child: const Text('Aktifkan Akun Wali Murid'),
+                  onPressed: _isLoading ? null : _submit,
+                  child: _isLoading
+                      ? const SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: SipenaColors.surface,
+                          ),
+                        )
+                      : const Text('Aktifkan Akun Wali Murid'),
                 ),
                 const SizedBox(height: 8),
                 TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
                   child: const Text('Sudah memiliki PIN aktif? Masuk ke Akun'),
                 ),
                 const SizedBox(height: 4),
