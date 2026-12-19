@@ -1,4 +1,4 @@
-import '../core/constants/formatters.dart';
+﻿import '../core/constants/formatters.dart';
 import '../models/app_user.dart';
 import '../models/cash_mutation.dart';
 import '../models/parent_note.dart';
@@ -18,6 +18,7 @@ abstract class SipenaRepository {
   SchoolSettings get settings;
 
   StudentBook findStudent(String bookNo);
+  StudentBook? findStudentOrNull(String bookNo);
 
   CashMutation recordDeposit({
     required String bookNo,
@@ -347,6 +348,14 @@ class InMemorySipenaRepository implements SipenaRepository {
   @override
   StudentBook findStudent(String bookNo) {
     return _students.firstWhere((s) => s.bookNo == bookNo);
+  }
+
+  @override
+  StudentBook? findStudentOrNull(String bookNo) {
+    for (final s in _students) {
+      if (s.bookNo == bookNo) return s;
+    }
+    return null;
   }
 
   @override

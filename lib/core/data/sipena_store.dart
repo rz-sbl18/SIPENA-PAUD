@@ -5,6 +5,7 @@ import '../../models/app_user.dart';
 import '../../models/cash_mutation.dart';
 import '../../models/parent_note.dart';
 import '../../models/school_announcement.dart';
+import '../../models/user_role.dart';
 import '../../models/school_settings.dart';
 import '../../models/student_book.dart';
 import '../../repositories/firebase_sipena_repository.dart';
@@ -66,6 +67,25 @@ class SipenaStore extends ChangeNotifier {
   int get unreadNotesCount => notes.where((n) => n.isUnread).length;
 
   StudentBook findStudent(String bookNo) => _repository.findStudent(bookNo);
+
+  StudentBook? findStudentOrNull(String bookNo) =>
+      _repository.findStudentOrNull(bookNo);
+
+  String? get currentStudentBookNo => _repository is FirebaseSipenaRepository
+      ? _repository.currentStudentBookNo
+      : null;
+
+  AuthSessionStatus get authStatus => _repository is FirebaseSipenaRepository
+      ? _repository.authStatus
+      : AuthSessionStatus.authenticated;
+
+  AppUser? get currentUserProfile => _repository is FirebaseSipenaRepository
+      ? _repository.currentUserProfile
+      : null;
+
+  String? get authError => _repository is FirebaseSipenaRepository
+      ? _repository.authError
+      : null;
 
   CashMutation recordDeposit({
     required String bookNo,

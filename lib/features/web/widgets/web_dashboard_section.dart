@@ -20,7 +20,7 @@ extension _WebDashboardSection on _WebShellState {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Tahun Ajaran ${store.settings.academicYear} Â· ${store.settings.schoolName}',
+                  'Tahun Ajaran ${store.settings.academicYear} · ${store.settings.schoolName}',
                   style: const TextStyle(
                     fontSize: 13,
                     color: SipenaColors.textSecondary,
@@ -110,14 +110,14 @@ extension _WebDashboardSection on _WebShellState {
                         onTap: () =>
                             _openStudentBook(store.mutations[i].studentBookNo),
                         title: Text(
-                          '${store.mutations[i].studentName} Â· ${store.mutations[i].studentBookNo}',
+                          '${store.mutations[i].studentName} · ${store.mutations[i].studentBookNo}',
                           style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         subtitle: Text(
-                          '${store.mutations[i].dateLabel} Â· ${store.mutations[i].description} Â· ${store.mutations[i].recorder}',
+                          '${store.mutations[i].dateLabel} · ${store.mutations[i].description} · ${store.mutations[i].recorder}',
                           style: const TextStyle(fontSize: 12),
                         ),
                         trailing: Text(
@@ -172,7 +172,7 @@ extension _WebDashboardSection on _WebShellState {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      '${store.notes[i].studentName} Â· ${store.notes[i].sender}',
+                                      '${store.notes[i].studentName} · ${store.notes[i].sender}',
                                       style: const TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w700,
@@ -222,12 +222,16 @@ extension _WebDashboardSection on _WebShellState {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          store.announcements.first.title,
+                          store.announcements.isNotEmpty
+                          ? store.announcements.first.title
+                          : 'Belum ada pengumuman sekolah',
                           style: SipenaTheme.headingStyle(15),
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          store.announcements.first.readInfo,
+                          store.announcements.isNotEmpty
+                          ? store.announcements.first.readInfo
+                          : '-',
                           style: const TextStyle(
                             fontSize: 11.5,
                             color: SipenaColors.muted,

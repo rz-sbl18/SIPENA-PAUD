@@ -130,7 +130,23 @@ extension _WebStudentsSection on _WebShellState {
   }
 
   Widget _buildStudentDetail() {
-    final s = widget.store.findStudent(_selectedStudentBook);
+    final targetBookNo = _selectedStudentBook.isNotEmpty
+        ? _selectedStudentBook
+        : (widget.store.students.isNotEmpty
+            ? widget.store.students.first.bookNo
+            : '');
+    final s = widget.store.findStudentOrNull(targetBookNo);
+    if (s == null) {
+      return const LedgerCard(
+        padding: EdgeInsets.all(24),
+        child: Center(
+          child: Text(
+            'Belum ada data buku tabungan siswa yang tersedia.',
+            style: TextStyle(fontSize: 13, color: SipenaColors.muted),
+          ),
+        ),
+      );
+    }
     final muts = widget.store.mutations
         .where((m) => m.studentBookNo == s.bookNo)
         .toList();
@@ -173,7 +189,7 @@ extension _WebStudentsSection on _WebShellState {
         LedgerSummaryStrip(
           focalLabel: 'BUKU TABUNGAN NO. ${s.bookNo}',
           focalValue: s.name,
-          focalCaption: '${s.group} Â· Wali: ${s.guardianName}',
+          focalCaption: '${s.group} · Wali: ${s.guardianName}',
           metrics: [
             SummaryMetric(
               label: 'SALDO AKHIR BUKU',
@@ -227,7 +243,7 @@ extension _WebStudentsSection on _WebShellState {
                   ListTile(
                     title: Text(muts[i].description),
                     subtitle: Text(
-                      '${muts[i].receiptNo} Â· ${muts[i].dateLabel} Â· Pencatat: ${muts[i].recorder}',
+                      '${muts[i].receiptNo} · ${muts[i].dateLabel} · Pencatat: ${muts[i].recorder}',
                     ),
                     trailing: Text(
                       '${formatRupiah(muts[i].amount, signed: true, isCredit: muts[i].isCredit)}  (Saldo ${formatRupiah(muts[i].balanceAfter)})',
@@ -257,7 +273,7 @@ extension _WebStudentsSection on _WebShellState {
                 const SizedBox(height: 8),
                 Text('Wali Murid: ${s.guardianName} (${s.guardianRelation})'),
                 const SizedBox(height: 8),
-                Text('Kontak & Alamat: ${s.phone} Â· ${s.address}'),
+                Text('Kontak & Alamat: ${s.phone} · ${s.address}'),
                 const SizedBox(height: 8),
                 Text('Catatan Kesehatan: ${s.healthNote}'),
               ],
@@ -282,7 +298,7 @@ extension _WebStudentsSection on _WebShellState {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${n.sender} Â· ${n.senderRole} (${n.timeLabel})',
+                          '${n.sender} · ${n.senderRole} (${n.timeLabel})',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -344,7 +360,7 @@ extension _WebStudentsSection on _WebShellState {
                     ),
                   ),
                   subtitle: Text(
-                    'Anak: ${students[i].name} (Buku ${students[i].bookNo}) Â· ${students[i].phone}',
+                    'Anak: ${students[i].name} (Buku ${students[i].bookNo}) · ${students[i].phone}',
                     style: SipenaTheme.tabularStyle(
                       size: 12,
                       color: SipenaColors.textSecondary,
@@ -356,7 +372,7 @@ extension _WebStudentsSection on _WebShellState {
                     children: [
                       StatusBadge(
                         label: students[i].isParentActive
-                            ? 'Aktif Â· Android'
+                            ? 'Aktif · Android'
                             : 'Kode ${students[i].activationCode} Belum Aktif',
                         isWarning: !students[i].isParentActive,
                       ),

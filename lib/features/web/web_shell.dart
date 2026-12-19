@@ -39,7 +39,7 @@ class WebShell extends StatefulWidget {
 class _WebShellState extends State<WebShell> {
   WebSection _section = WebSection.dashboard;
   bool _isGuruRole = false;
-  String _selectedStudentBook = '25-B04';
+  String _selectedStudentBook = '';
   int _detailTabIndex = 0;
   String _searchQuery = '';
   final _replyController = TextEditingController();
@@ -73,7 +73,10 @@ class _WebShellState extends State<WebShell> {
     required bool isDeposit,
     String? initialBookNo,
   }) async {
-    var selectedBook = initialBookNo ?? widget.store.students.first.bookNo;
+    var selectedBook = initialBookNo ??
+        (widget.store.students.isNotEmpty
+            ? widget.store.students.first.bookNo
+            : '');
     final amountController =
         TextEditingController(text: isDeposit ? '20000' : '10000');
     final descController = TextEditingController(
@@ -113,7 +116,7 @@ class _WebShellState extends State<WebShell> {
                             (s) => DropdownMenuItem(
                               value: s.bookNo,
                               child: Text(
-                                '${s.name} Â· ${s.bookNo} (${formatRupiah(s.balance)})',
+                                '${s.name} · ${s.bookNo} (${formatRupiah(s.balance)})',
                               ),
                             ),
                           )

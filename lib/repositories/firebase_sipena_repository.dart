@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -23,8 +23,45 @@ class FirebaseSipenaRepository implements SipenaRepository {
     FirebaseAuth? auth,
   })  : _firestore = firestore ?? FirebaseFirestore.instance,
         _auth = auth ?? FirebaseAuth.instance {
-    if (_auth.currentUser != null) {
+    final user = _auth.currentUser;
+    if (user != null) {
+      _authStatus = AuthSessionStatus.loading;
+      unawaited(_restoreSession(user.uid));
+    }
+  }
+
+  AuthSessionStatus _authStatus = AuthSessionStatus.unauthenticated;
+  AppUser? _currentUserProfile;
+  String? _authError;
+
+  AuthSessionStatus get authStatus => _authStatus;
+  AppUser? get currentUserProfile => _currentUserProfile;
+  String? get authError => _authError;
+
+  Future<void> _restoreSession(String uid) async {
+    try {
+      final userSnap = await _firestore.collection('users').doc(uid).get();
+      final data = userSnap.data();
+      final role = data?['role'] as String?;
+      const validRoles = {'admin', 'teacher', 'parent'};
+      if (!userSnap.exists || data == null || role == null || !validRoles.contains(role)) {
+        await _auth.signOut();
+        _authStatus = AuthSessionStatus.unauthenticated;
+        _authError = 'Profil pengguna belum terdaftar atau peran tidak valid. Hubungi admin sekolah.';
+        _notify();
+        return;
+      }
+      _currentUserProfile = AppUser.fromMap(data);
+      _currentStudentBookNo = data['studentBookNo'] as String?;
+      _authStatus = AuthSessionStatus.authenticated;
+      _authError = null;
       _startListeners();
+      _notify();
+    } catch (e) {
+      await _auth.signOut();
+      _authStatus = AuthSessionStatus.unauthenticated;
+      _authError = 'Gagal memuat profil pengguna: $e';
+      _notify();
     }
   }
 
@@ -155,8 +192,23 @@ class FirebaseSipenaRepository implements SipenaRepository {
 
   @override
   StudentBook findStudent(String bookNo) {
-    return _students.firstWhere((s) => s.bookNo == bookNo);
+    final found = findStudentOrNull(bookNo);
+    if (found == null) {
+      throw StateError('Buku tabungan $bookNo tidak ditemukan.');
+    }
+    return found;
   }
+
+  @override
+  StudentBook? findStudentOrNull(String bookNo) {
+    for (final s in _students) {
+      if (s.bookNo == bookNo) return s;
+    }
+    return null;
+  }
+
+  String? _currentStudentBookNo;
+  String? get currentStudentBookNo => _currentStudentBookNo;
 
   String _generateReceiptNo(String prefix) {
     final now = DateTime.now();
@@ -386,12 +438,54 @@ class FirebaseSipenaRepository implements SipenaRepository {
     required String email,
     required String password,
   }) async {
-    final credential = await _auth.signInWithEmailAndPassword(
-      email: email.trim(),
-      password: password,
-    );
-    _startListeners();
-    return credential;
+    _authStatus = AuthSessionStatus.loading;
+    _authError = null;
+    _notify();
+
+    try {
+      final credential = await _auth.signInWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+      final uid = credential.user?.uid;
+      if (uid == null) {
+        await _auth.signOut();
+        _authStatus = AuthSessionStatus.unauthenticated;
+        _notify();
+        throw FirebaseAuthException(
+          code: 'invalid-profile',
+          message: 'Akun tidak valid.',
+        );
+      }
+
+      final userSnap = await _firestore.collection('users').doc(uid).get();
+      final data = userSnap.data();
+      final role = data?['role'] as String?;
+      const validRoles = {'admin', 'teacher', 'parent'};
+      if (!userSnap.exists || data == null || role == null || !validRoles.contains(role)) {
+        await _auth.signOut();
+        _authStatus = AuthSessionStatus.unauthenticated;
+        _notify();
+        throw FirebaseAuthException(
+          code: 'invalid-profile',
+          message: 'Profil pengguna belum terdaftar atau peran tidak valid. Hubungi admin sekolah.',
+        );
+      }
+
+      _currentUserProfile = AppUser.fromMap(data);
+      _currentStudentBookNo = data['studentBookNo'] as String?;
+      _authStatus = AuthSessionStatus.authenticated;
+      _authError = null;
+      _startListeners();
+      _notify();
+      return credential;
+    } catch (e) {
+      if (_auth.currentUser == null) {
+        _authStatus = AuthSessionStatus.unauthenticated;
+      }
+      _notify();
+      rethrow;
+    }
   }
 
   Future<StudentBook> registerParentWithEmail({
@@ -471,6 +565,10 @@ class FirebaseSipenaRepository implements SipenaRepository {
     _notes = [];
     _announcements = [];
     _users = [];
+    _currentUserProfile = null;
+    _currentStudentBookNo = null;
+    _authStatus = AuthSessionStatus.unauthenticated;
+    _authError = null;
     await _auth.signOut();
     _notify();
   }

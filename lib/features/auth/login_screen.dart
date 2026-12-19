@@ -1,4 +1,4 @@
-import 'package:firebase_auth/firebase_auth.dart';
+﻿import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../core/data/sipena_store.dart';
 import '../../core/theme/sipena_theme.dart';
@@ -50,17 +50,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       await widget.store.signInWithEmail(email: email, password: password);
-      if (!mounted) return;
-      final isTeacherOrAdmin = email.toLowerCase().contains('guru') ||
-          email.toLowerCase().contains('admin');
-      if (isTeacherOrAdmin) {
-        widget.onEnterGuru();
-      } else {
-        widget.onEnterParent();
-      }
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
-      setState(() => _errorText = _mapAuthError(e.code));
+      setState(() => _errorText = e.message ?? _mapAuthError(e.code));
+    } on StateError catch (e) {
+      if (!mounted) return;
+      setState(() => _errorText = e.message);
     } catch (e) {
       if (!mounted) return;
       setState(() => _errorText = 'Gagal masuk: $e');
@@ -163,7 +158,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       hintText: 'Minimal 6 karakter',
                     ),
                   ),
-                  if (_errorText != null) ...[
+                  if (_errorText != null || widget.store.authError != null) ...[
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(10),
@@ -172,7 +167,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        _errorText!,
+                        _errorText ?? widget.store.authError!,
                         style: const TextStyle(
                           fontSize: 12,
                           color: SipenaColors.error,
@@ -195,31 +190,33 @@ class _LoginScreenState extends State<LoginScreen> {
                           )
                         : const Text('Masuk dengan Email'),
                   ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'AKSES SIMULASI PERAN',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
-                      color: SipenaColors.muted,
+                  if (!widget.store.isFirebaseBacked) ...[
+                    const SizedBox(height: 20),
+                    const Text(
+                      'AKSES SIMULASI PERAN',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                        color: SipenaColors.muted,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  FilledButton(
-                    onPressed: widget.onEnterParent,
-                    child: const Text('Masuk sebagai Wali Murid (Siti Aminah)'),
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton(
-                    onPressed: widget.onEnterGuru,
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: SipenaColors.primaryLight,
-                      side: const BorderSide(color: SipenaColors.primary),
-                      foregroundColor: SipenaColors.primary,
+                    const SizedBox(height: 10),
+                    FilledButton(
+                      onPressed: widget.onEnterParent,
+                      child: const Text('Masuk sebagai Wali Murid (Siti Aminah)'),
                     ),
-                    child: const Text('Masuk sebagai Guru Kelas (Ibu Neni)'),
-                  ),
+                    const SizedBox(height: 10),
+                    OutlinedButton(
+                      onPressed: widget.onEnterGuru,
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: SipenaColors.primaryLight,
+                        side: const BorderSide(color: SipenaColors.primary),
+                        foregroundColor: SipenaColors.primary,
+                      ),
+                      child: const Text('Masuk sebagai Guru Kelas (Ibu Neni)'),
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   const Divider(),
                   const SizedBox(height: 14),

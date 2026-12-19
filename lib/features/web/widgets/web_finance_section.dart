@@ -37,14 +37,14 @@ extension _WebFinanceSection on _WebShellState {
                 ListTile(
                   onTap: () => _openStudentBook(mutations[i].studentBookNo),
                   title: Text(
-                    '${mutations[i].receiptNo} Â· ${mutations[i].studentName} (${mutations[i].studentBookNo})',
+                    '${mutations[i].receiptNo} · ${mutations[i].studentName} (${mutations[i].studentBookNo})',
                     style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   subtitle: Text(
-                    '${mutations[i].dateLabel} ${mutations[i].timeLabel} Â· ${mutations[i].description} Â· Pencatat: ${mutations[i].recorder}',
+                    '${mutations[i].dateLabel} ${mutations[i].timeLabel} · ${mutations[i].description} · Pencatat: ${mutations[i].recorder}',
                   ),
                   trailing: Text(
                     formatRupiah(
@@ -110,7 +110,7 @@ extension _WebFinanceSection on _WebShellState {
           child: Column(
             children: const [
               ListTile(
-                title: Text('Pengelola Sekolah (1 Akun Â· 100% Aktif)'),
+                title: Text('Pengelola Sekolah (1 Akun · 100% Aktif)'),
                 subtitle: Text(
                   'Verifikasi mutasi kas & penerbitan surat edaran sekolah',
                 ),
@@ -118,7 +118,7 @@ extension _WebFinanceSection on _WebShellState {
               ),
               Divider(),
               ListTile(
-                title: Text('Wali Kelas / Guru (2 Akun Â· 100% Aktif)'),
+                title: Text('Wali Kelas / Guru (2 Akun · 100% Aktif)'),
                 subtitle: Text(
                   'Pencatatan setoran mingguan & buku penghubung harian',
                 ),

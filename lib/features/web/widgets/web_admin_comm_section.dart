@@ -32,7 +32,7 @@ extension _WebAdminCommSection on _WebShellState {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            '${n.studentName} Â· ${n.sender} (${n.senderRole})',
+                            '${n.studentName} · ${n.sender} (${n.senderRole})',
                             style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
@@ -70,9 +70,9 @@ extension _WebAdminCommSection on _WebShellState {
                   FilledButton(
                     onPressed: () {
                       final text = _replyController.text.trim();
-                      if (text.isEmpty) return;
+                      if (text.isEmpty || widget.store.students.isEmpty) return;
                       widget.store.sendParentReply(
-                        studentBookNo: '25-B04',
+                        studentBookNo: widget.store.students.first.bookNo,
                         sender: _isGuruRole ? 'Ibu Neni Suryani' : 'Ibu Dewi',
                         senderRole: _isGuruRole ? 'Wali Kelas' : 'Pengelola',
                         body: text,
@@ -101,7 +101,7 @@ extension _WebAdminCommSection on _WebShellState {
         const SizedBox(height: 18),
         for (final ann in widget.store.announcements) ...[
           LedgerCard(
-            headerTitle: '${ann.category} Â· ${ann.dateLabel}',
+            headerTitle: '${ann.category} · ${ann.dateLabel}',
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -118,7 +118,7 @@ extension _WebAdminCommSection on _WebShellState {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  '${ann.author} Â· ${ann.readInfo}',
+                  '${ann.author} · ${ann.readInfo}',
                   style: const TextStyle(
                     fontSize: 11.5,
                     color: SipenaColors.muted,
@@ -179,7 +179,7 @@ extension _WebAdminCommSection on _WebShellState {
                     ),
                   ),
                   subtitle: Text(
-                    '${users[i].roleLabel} Â· ${users[i].phone}',
+                    '${users[i].roleLabel} · ${users[i].phone}',
                     style: SipenaTheme.tabularStyle(
                       size: 12,
                       color: SipenaColors.textSecondary,
