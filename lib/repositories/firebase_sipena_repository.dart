@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/constants/formatters.dart';
+import '../core/data/student_identifiers.dart';
 import '../models/app_user.dart';
 import '../models/cash_mutation.dart';
 import '../models/parent_note.dart';
@@ -397,6 +398,58 @@ class FirebaseSipenaRepository implements SipenaRepository {
       isPending: true,
     );
     unawaited(_firestore.collection('users').add(user.toMap()));
+  }
+
+  @override
+  Future<StudentBook> addStudent({
+    required String nis,
+    required String name,
+    required String group,
+    required String guardianName,
+    required String guardianRelation,
+    required String phone,
+    required String birthInfo,
+    required String address,
+    required String healthNote,
+  }) async {
+    final taken = _students.map((s) => s.bookNo).toList();
+    final year = DateTime.now().year;
+
+    // Cache lokal bisa tertinggal dari server, jadi bentrok nomor buku
+    // dideteksi di dalam transaksi lalu dicoba lagi dengan nomor berikutnya.
+    for (var attempt = 0; attempt < 5; attempt++) {
+      final student = newStudentBook(
+        bookNo: nextBookNo(existing: taken, group: group, year: year),
+        activationCode: generateActivationCode(),
+        nis: nis,
+        name: name,
+        group: group,
+        guardianName: guardianName,
+        guardianRelation: guardianRelation,
+        phone: phone,
+        birthInfo: birthInfo,
+        address: address,
+        healthNote: healthNote,
+      );
+      final studentRef = _firestore.collection('students').doc(student.bookNo);
+      final codeRef =
+          _firestore.collection('activation_codes').doc(student.bookNo);
+
+      final created = await _firestore.runTransaction<bool>((transaction) async {
+        final existing = await transaction.get(studentRef);
+        if (existing.exists) return false;
+        transaction.set(studentRef, student.toMap());
+        transaction.set(codeRef, {
+          'activationCode': student.activationCode,
+          'isUsed': false,
+        });
+        return true;
+      });
+
+      if (created) return student;
+      taken.add(student.bookNo);
+    }
+    throw StateError('Gagal menerbitkan nomor buku unik. Coba lagi.');
   }
 
   @override

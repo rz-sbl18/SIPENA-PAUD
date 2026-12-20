@@ -1,4 +1,5 @@
 ﻿import '../core/constants/formatters.dart';
+import '../core/data/student_identifiers.dart';
 import '../models/app_user.dart';
 import '../models/cash_mutation.dart';
 import '../models/parent_note.dart';
@@ -45,6 +46,20 @@ abstract class SipenaRepository {
     required String name,
     required String groupName,
     required String phone,
+  });
+
+  /// Menerbitkan buku tabungan siswa baru. Nomor buku dan kode aktivasi
+  /// dibuat otomatis, saldo awal 0.
+  Future<StudentBook> addStudent({
+    required String nis,
+    required String name,
+    required String group,
+    required String guardianName,
+    required String guardianRelation,
+    required String phone,
+    required String birthInfo,
+    required String address,
+    required String healthNote,
   });
 
   void sendParentReply({
@@ -502,6 +517,39 @@ class InMemorySipenaRepository implements SipenaRepository {
         isPending: true,
       ),
     );
+  }
+
+  @override
+  Future<StudentBook> addStudent({
+    required String nis,
+    required String name,
+    required String group,
+    required String guardianName,
+    required String guardianRelation,
+    required String phone,
+    required String birthInfo,
+    required String address,
+    required String healthNote,
+  }) async {
+    final student = newStudentBook(
+      bookNo: nextBookNo(
+        existing: _students.map((s) => s.bookNo),
+        group: group,
+        year: DateTime.now().year,
+      ),
+      activationCode: generateActivationCode(),
+      nis: nis,
+      name: name,
+      group: group,
+      guardianName: guardianName,
+      guardianRelation: guardianRelation,
+      phone: phone,
+      birthInfo: birthInfo,
+      address: address,
+      healthNote: healthNote,
+    );
+    _students.add(student);
+    return student;
   }
 
   @override
