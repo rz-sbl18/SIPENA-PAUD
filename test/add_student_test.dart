@@ -24,8 +24,8 @@ void main() {
       );
     });
 
-    test('kode aktivasi berformat TC- dan 4 angka', () {
-      expect(generateActivationCode(Random(1)), matches(RegExp(r'^TC-\d{4}$')));
+    test('kode aktivasi berformat TC- dan 6 karakter tanpa huruf mirip', () {
+      expect(generateActivationCode(Random(1)), matches(RegExp(r'^TC-[A-HJKMNP-Z2-9]{6}$')));
     });
   });
 
@@ -56,7 +56,7 @@ void main() {
       expect(created.totalDeposits, 0);
       expect(created.totalWithdrawals, 0);
       expect(created.isParentActive, isFalse);
-      expect(created.activationCode, matches(RegExp(r'^TC-\d{4}$')));
+      expect(created.activationCode, matches(RegExp(r'^TC-[A-HJKMNP-Z2-9]{6}$')));
       expect(store.students.length, before + 1);
       expect(store.findStudent(created.bookNo).name, 'Budi Santoso');
     });

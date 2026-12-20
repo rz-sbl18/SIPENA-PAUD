@@ -32,10 +32,18 @@ String nextBookNo({
   return '$yy-${groupLetter(group)}$seq';
 }
 
-/// Kode aktivasi sekolah acak berformat `TC-1234`.
+/// Huruf dan angka yang mudah dibedakan (tanpa I, L, O, 0, 1).
+const _codeAlphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+/// Kode aktivasi sekolah acak berformat `TC-K7P4WX` (6 karakter, 31 pilihan
+/// per karakter) agar tidak mudah ditebak lewat percobaan berulang.
 String generateActivationCode([Random? random]) {
   final rng = random ?? Random.secure();
-  return 'TC-${1000 + rng.nextInt(9000)}';
+  final buffer = StringBuffer('TC-');
+  for (var i = 0; i < 6; i++) {
+    buffer.write(_codeAlphabet[rng.nextInt(_codeAlphabet.length)]);
+  }
+  return buffer.toString();
 }
 
 /// Memvalidasi isian formulir lalu membentuk buku siswa baru:
