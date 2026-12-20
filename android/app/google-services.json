@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "721992555310",
+    "project_id": "sipena-paud",
+    "storage_bucket": "sipena-paud.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:721992555310:android:bdfd258c827fb2d0dd38bf",
+        "android_client_info": {
+          "package_name": "id.paudtunasceria.sipena_paud"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBqpXB0KcwSz06stsdaKYCHBfwcHs6xvg4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

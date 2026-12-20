@@ -270,17 +270,21 @@ extension _WebNavBar on _WebShellState {
                     widget.onLogoutToMobile();
                   }
                 },
-                itemBuilder: (_) => const [
+                itemBuilder: (_) => [
                   PopupMenuItem(
                     value: 'admin',
-                    child: Text('Ibu Dewi Â· Pengelola Kas (Admin)'),
+                    child: Text(
+                    widget.store.currentUserProfile != null
+                        ? '${widget.store.currentUserProfile!.name} · ${widget.store.currentUserProfile!.roleLabel}'
+                        : 'Ibu Dewi · Pengelola Kas (Admin)',
                   ),
-                  PopupMenuItem(
+                  ),
+                  const PopupMenuItem(
                     value: 'guru',
-                    child: Text('Ibu Neni Â· Wali Kelas Kelompok B'),
+                    child: Text('Ibu Neni · Wali Kelas Kelompok B'),
                   ),
-                  PopupMenuDivider(),
-                  PopupMenuItem(
+                  const PopupMenuDivider(),
+                  const PopupMenuItem(
                     value: 'mobile',
                     child: Text('Pratinjau Layar Masuk Mobile'),
                   ),
@@ -299,8 +303,10 @@ extension _WebNavBar on _WebShellState {
                     children: [
                       Text(
                         _isGuruRole
-                            ? 'Ibu Neni Â· Wali Kelas B'
-                            : 'Ibu Dewi Â· Pengelola',
+                            ? 'Ibu Neni · Wali Kelas B'
+                            : (widget.store.currentUserProfile != null
+                            ? '${widget.store.currentUserProfile!.name} · ${widget.store.currentUserProfile!.roleLabel}'
+                            : 'Ibu Dewi · Pengelola'),
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,

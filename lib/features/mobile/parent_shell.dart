@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../core/data/sipena_store.dart';
 import '../../core/theme/sipena_theme.dart';
 import '../../core/widgets/ledger_widgets.dart';
@@ -41,7 +41,9 @@ class _ParentShellState extends State<ParentShell> {
           body: ListenableBuilder(
             listenable: widget.store,
             builder: (context, _) {
-              final latestMutation = widget.store.mutations.first;
+              final latestMutation = widget.store.mutations.isNotEmpty
+                  ? widget.store.mutations.first
+                  : null;
               return ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
@@ -63,7 +65,7 @@ class _ParentShellState extends State<ParentShell> {
                               ),
                             ),
                             Text(
-                              latestMutation.timeLabel,
+                              latestMutation?.timeLabel ?? '-',
                               style: const TextStyle(
                                 fontSize: 11,
                                 color: SipenaColors.muted,
@@ -73,7 +75,9 @@ class _ParentShellState extends State<ParentShell> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Mutasi Buku ${latestMutation.studentBookNo} Tercatat',
+                          latestMutation != null
+                              ? 'Mutasi Buku ${latestMutation.studentBookNo} Tercatat'
+                              : 'Belum ada mutasi tercatat',
                           style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
@@ -81,7 +85,9 @@ class _ParentShellState extends State<ParentShell> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${latestMutation.recorder} mencatat ${formatRupiah(latestMutation.amount)} (${latestMutation.description}).',
+                          latestMutation != null
+                              ? '${latestMutation.recorder} mencatat ${formatRupiah(latestMutation.amount)} (${latestMutation.description}).'
+                              : 'Menunggu pencatatan mutasi pertama.',
                           style: const TextStyle(
                             fontSize: 12.5,
                             color: SipenaColors.textSecondary,
@@ -107,7 +113,9 @@ class _ParentShellState extends State<ParentShell> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          widget.store.announcements.first.title,
+                          widget.store.announcements.isNotEmpty
+                              ? widget.store.announcements.first.title
+                              : 'Belum ada pengumuman sekolah',
                           style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
@@ -115,7 +123,9 @@ class _ParentShellState extends State<ParentShell> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          widget.store.announcements.first.readInfo,
+                          widget.store.announcements.isNotEmpty
+                              ? widget.store.announcements.first.readInfo
+                              : '-',
                           style: const TextStyle(
                             fontSize: 12,
                             color: SipenaColors.textSecondary,
@@ -213,7 +223,35 @@ class _ParentShellState extends State<ParentShell> {
     return ListenableBuilder(
       listenable: widget.store,
       builder: (context, _) {
-        final student = widget.store.findStudent('25-B04');
+        final bookNo = widget.store.currentStudentBookNo ??
+            (widget.store.isFirebaseBacked ? '' : '25-B04');
+        final student = widget.store.findStudentOrNull(bookNo);
+        if (student == null) {
+          return Scaffold(
+            backgroundColor: SipenaColors.bg,
+            appBar: AppBar(
+              backgroundColor: SipenaColors.surface,
+              title: const Text('SIPENA PAUD'),
+              actions: [
+                IconButton(
+                  onPressed: widget.onLogout,
+                  icon: const Icon(Icons.logout_rounded),
+                  tooltip: 'Keluar',
+                ),
+              ],
+            ),
+            body: const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'Data buku tabungan siswa belum tersedia.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, color: SipenaColors.muted),
+                ),
+              ),
+            ),
+          );
+        }
         final studentMutations = widget.store.mutations
             .where((m) => m.studentBookNo == student.bookNo)
             .toList();
@@ -315,7 +353,9 @@ class _ParentShellState extends State<ParentShell> {
     List<CashMutation> mutations,
     List<ParentNote> notes,
   ) {
-    final ann = widget.store.announcements.first;
+    final ann = widget.store.announcements.isNotEmpty
+        ? widget.store.announcements.first
+        : null;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -519,7 +559,9 @@ class _ParentShellState extends State<ParentShell> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${ann.category} · ${ann.dateLabel}',
+                  ann != null
+                      ? '${ann.category} · ${ann.dateLabel}'
+                      : 'PENGUMUMAN SEKOLAH',
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
@@ -528,7 +570,7 @@ class _ParentShellState extends State<ParentShell> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  ann.title,
+                  ann?.title ?? 'Belum ada pengumuman sekolah',
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,

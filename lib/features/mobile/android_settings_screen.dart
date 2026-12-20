@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../core/data/sipena_store.dart';
 import '../../core/theme/sipena_theme.dart';
 import '../../core/widgets/ledger_widgets.dart';
@@ -106,7 +106,7 @@ class _AndroidSettingsScreenState extends State<AndroidSettingsScreen> {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      '• • • • • •  (Aktif)',
+                      'â€¢ â€¢ â€¢ â€¢ â€¢ â€¢  (Aktif)',
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../core/data/sipena_store.dart';
 import '../../core/theme/sipena_theme.dart';
 import '../../core/widgets/ledger_widgets.dart';
@@ -25,7 +25,10 @@ class _GuruShellState extends State<GuruShell> {
     required bool isDeposit,
     String? initialBookNo,
   }) async {
-    var selectedBook = initialBookNo ?? widget.store.students.first.bookNo;
+    var selectedBook = initialBookNo ??
+        (widget.store.students.isNotEmpty
+            ? widget.store.students.first.bookNo
+            : '');
     final amountController = TextEditingController(
       text: isDeposit ? '20000' : '10000',
     );
@@ -196,7 +199,8 @@ class _GuruShellState extends State<GuruShell> {
           body: ListenableBuilder(
             listenable: widget.store,
             builder: (context, _) {
-              final current = widget.store.findStudent(student.bookNo);
+              final current =
+                  widget.store.findStudentOrNull(student.bookNo) ?? student;
               final list = widget.store.mutations
                   .where((m) => m.studentBookNo == current.bookNo)
                   .toList();

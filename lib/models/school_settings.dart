@@ -40,4 +40,33 @@ class SchoolSettings {
       notifyOnMutation: notifyOnMutation ?? this.notifyOnMutation,
     );
   }
+
+  factory SchoolSettings.fromMap(Map<String, dynamic> map) {
+    return SchoolSettings(
+      schoolName: (map['schoolName'] ?? 'POS PAUD Tunas Ceria') as String,
+      npsn: (map['npsn'] ?? '69984210') as String,
+      academicYear:
+          (map['academicYear'] ?? '2026/2027 (Semester Ganjil)') as String,
+      address: (map['address'] ?? '') as String,
+      minDeposit: ((map['minDeposit'] ?? 5000) as num).toInt(),
+      teacherWithdrawalLimit:
+          ((map['teacherWithdrawalLimit'] ?? 50000) as num).toInt(),
+      allowParentSelfRegistration:
+          (map['allowParentSelfRegistration'] ?? true) as bool,
+      notifyOnMutation: (map['notifyOnMutation'] ?? true) as bool,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'schoolName': schoolName,
+      'npsn': npsn,
+      'academicYear': academicYear,
+      'address': address,
+      'minDeposit': minDeposit,
+      'teacherWithdrawalLimit': teacherWithdrawalLimit,
+      'allowParentSelfRegistration': allowParentSelfRegistration,
+      'notifyOnMutation': notifyOnMutation,
+    };
+  }
 }
