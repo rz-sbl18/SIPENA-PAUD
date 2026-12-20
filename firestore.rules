@@ -1,66 +1,153 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isSignedIn() {
-      return request.auth != null;
+
+    // ---------------------------------------------------------------
+    // Pembantu peran. Peran dibaca dari users/{uid}; akun yang belum
+    // punya profil tidak mendapat akses apa pun.
+    // ---------------------------------------------------------------
+    function hasProfile() {
+      return request.auth != null &&
+          exists(/databases/$(database)/documents/users/$(request.auth.uid));
     }
 
-    function userDoc() {
+    function profile() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
-    function isStaff() {
-      return isSignedIn() &&
-          (userDoc().role == 'admin' || userDoc().role == 'teacher');
-    }
-
     function isAdmin() {
-      return isSignedIn() && userDoc().role == 'admin';
+      return hasProfile() && profile().role == 'admin';
     }
 
+    function isTeacher() {
+      return hasProfile() && profile().role == 'teacher';
+    }
+
+    function isStaff() {
+      return hasProfile() &&
+          (profile().role == 'admin' || profile().role == 'teacher');
+    }
+
+    // Profil wali murid hanya bisa dibuat bersama klaim buku (lihat
+    // validParentRegistration), jadi studentBookNo di profil dapat dipercaya.
     function isParentOf(bookNo) {
-      return isSignedIn() &&
-          userDoc().role == 'parent' &&
-          userDoc().studentBookNo == bookNo;
+      return hasProfile() &&
+          profile().role == 'parent' &&
+          'studentBookNo' in profile() &&
+          profile().studentBookNo == bookNo;
     }
 
-    // Koleksi minimal tanpa PII/saldo untuk validasi kode aktivasi saat registrasi wali murid.
+    // ---------------------------------------------------------------
+    // Registrasi wali murid. Klien menulis tiga dokumen dalam SATU batch:
+    //   1. users/{uid}                (profil wali + bukti kode aktivasi)
+    //   2. students/{bookNo}          (klaim buku: parentUid, isParentActive)
+    //   3. activation_codes/{bookNo}  (isUsed = true)
+    // Rules memakai getAfter() agar ketiganya harus terjadi bersamaan,
+    // sehingga tidak ada profil yatim dan satu kode hanya bisa dipakai sekali.
+    // ---------------------------------------------------------------
+    function validParentRegistration(uid) {
+      let data = request.resource.data;
+      let code = get(/databases/$(database)/documents/activation_codes/$(data.studentBookNo)).data;
+      let student = get(/databases/$(database)/documents/students/$(data.studentBookNo)).data;
+      let studentAfter = getAfter(/databases/$(database)/documents/students/$(data.studentBookNo)).data;
+      let codeAfter = getAfter(/databases/$(database)/documents/activation_codes/$(data.studentBookNo)).data;
+      return request.auth != null &&
+          request.auth.uid == uid &&
+          data.keys().hasOnly([
+            'name', 'roleLabel', 'role', 'phone', 'statusLabel',
+            'isPending', 'studentBookNo', 'email', 'activationCode'
+          ]) &&
+          data.keys().hasAll(['role', 'studentBookNo', 'activationCode']) &&
+          data.role == 'parent' &&
+          data.studentBookNo is string &&
+          data.activationCode is string &&
+          code.isUsed == false &&
+          code.activationCode == data.activationCode &&
+          student.isParentActive == false &&
+          !('parentUid' in student) &&
+          studentAfter.parentUid == uid &&
+          codeAfter.isUsed == true;
+    }
+
+    function parentClaimsStudent(bookNo) {
+      let before = resource.data;
+      let after = request.resource.data;
+      let userAfter = getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return request.auth != null &&
+          userAfter.role == 'parent' &&
+          userAfter.studentBookNo == bookNo &&
+          before.isParentActive == false &&
+          !('parentUid' in before) &&
+          after.isParentActive == true &&
+          after.parentUid == request.auth.uid &&
+          after.diff(before).affectedKeys()
+            .hasOnly(['isParentActive', 'phone', 'parentUid', 'parentEmail']);
+    }
+
+    function parentConsumesCode(bookNo) {
+      let before = resource.data;
+      let after = request.resource.data;
+      let studentAfter = getAfter(/databases/$(database)/documents/students/$(bookNo)).data;
+      let userAfter = getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return request.auth != null &&
+          before.isUsed == false &&
+          after.isUsed == true &&
+          after.diff(before).affectedKeys().hasOnly(['isUsed']) &&
+          studentAfter.parentUid == request.auth.uid &&
+          userAfter.studentBookNo == bookNo;
+    }
+
+    // Guru hanya boleh mengubah saldo lewat setoran atau penarikan yang
+    // konsisten: total hanya naik dan selisih saldo = selisih setoran - penarikan.
+    function teacherMoneyUpdate() {
+      let before = resource.data;
+      let after = request.resource.data;
+      return after.diff(before).affectedKeys()
+            .hasOnly(['balance', 'totalDeposits', 'totalWithdrawals']) &&
+          after.balance is number &&
+          after.totalDeposits is number &&
+          after.totalWithdrawals is number &&
+          after.balance >= 0 &&
+          after.totalDeposits >= before.totalDeposits &&
+          after.totalWithdrawals >= before.totalWithdrawals &&
+          (after.balance - before.balance) ==
+            ((after.totalDeposits - before.totalDeposits) -
+             (after.totalWithdrawals - before.totalWithdrawals));
+    }
+
+    function validMutation() {
+      let data = request.resource.data;
+      return data.amount is number &&
+          data.amount > 0 &&
+          data.isCredit is bool &&
+          data.studentBookNo is string;
+    }
+
+    // Kode aktivasi tidak pernah dibaca klien selain admin. Pencocokan kode
+    // dilakukan di sini lewat validParentRegistration.
     match /activation_codes/{bookNo} {
-      allow read: if isSignedIn();
-      allow create, delete: if isAdmin();
-      allow update: if isAdmin() || (
-        isSignedIn() &&
-        resource.data.isUsed == false &&
-        request.resource.data.isUsed == true &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isUsed'])
-      );
+      allow read, create, delete: if isAdmin();
+      allow update: if isAdmin() || parentConsumesCode(bookNo);
     }
 
-    // Siswa: hanya Staff atau orang tua pemilik (parentUid == uid) yang boleh membaca.
-    // Saat aktivasi orang tua, hanya field aktivasi yang boleh diubah (saldo/mutasi terkunci).
+    // Siswa: staf membaca semua; wali hanya dokumen anaknya (baca per dokumen,
+    // bukan daftar). Admin mengubah bebas; guru hanya saldo yang konsisten.
     match /students/{bookNo} {
-      allow read: if isStaff() || (
-        isSignedIn() && resource.data.parentUid == request.auth.uid
-      );
+      allow read: if isStaff() || isParentOf(bookNo);
       allow create, delete: if isAdmin();
-      allow update: if isStaff() || (
-        isSignedIn() &&
-        resource.data.isParentActive == false &&
-        request.resource.data.isParentActive == true &&
-        request.resource.data.parentUid == request.auth.uid &&
-        request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['isParentActive', 'phone', 'parentUid', 'parentEmail'])
-      );
+      allow update: if isAdmin() ||
+          (isTeacher() && teacherMoneyUpdate()) ||
+          parentClaimsStudent(bookNo);
     }
 
-    // Mutasi: hanya Staff yang boleh mencatat; orang tua hanya boleh membaca milik anaknya.
+    // Mutasi: staf mencatat; wali hanya membaca milik anaknya. Tidak bisa diubah.
     match /mutations/{receiptNo} {
       allow read: if isStaff() || isParentOf(resource.data.studentBookNo);
-      allow create: if isStaff();
+      allow create: if isStaff() && validMutation();
       allow update, delete: if false;
     }
 
-    // Catatan penghubung: orang tua hanya boleh baca & buat untuk studentBookNo anaknya sendiri.
+    // Catatan penghubung: wali hanya baca dan buat untuk anaknya sendiri.
     match /notes/{noteId} {
       allow read: if isStaff() || isParentOf(resource.data.studentBookNo);
       allow create: if isStaff() || isParentOf(request.resource.data.studentBookNo);
@@ -68,27 +155,21 @@ service cloud.firestore {
     }
 
     match /announcements/{docId} {
-      allow read: if isSignedIn();
+      allow read: if hasProfile();
       allow write: if isStaff();
     }
 
-    // Profil pengguna: self-create wajib terkunci role == 'parent' dan field terbatas.
+    // Profil: dibaca pemilik atau staf. Wali hanya bisa membuat profilnya
+    // sendiri bersama klaim buku; ubah dan hapus hanya admin.
     match /users/{uid} {
-      allow read: if isSignedIn() && (request.auth.uid == uid || isStaff());
-      allow create: if isAdmin() || (
-        isSignedIn() &&
-        request.auth.uid == uid &&
-        request.resource.data.role == 'parent' &&
-        request.resource.data.keys().hasOnly([
-          'name', 'roleLabel', 'role', 'phone',
-          'statusLabel', 'isPending', 'studentBookNo', 'email'
-        ])
-      );
+      allow read: if request.auth != null &&
+          (request.auth.uid == uid || isStaff());
+      allow create: if isAdmin() || validParentRegistration(uid);
       allow update, delete: if isAdmin();
     }
 
     match /settings/{docId} {
-      allow read: if isSignedIn();
+      allow read: if hasProfile();
       allow write: if isAdmin();
     }
   }

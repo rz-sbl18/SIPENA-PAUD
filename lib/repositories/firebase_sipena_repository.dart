@@ -2,6 +2,7 @@
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/constants/formatters.dart';
@@ -96,71 +97,160 @@ class FirebaseSipenaRepository implements SipenaRepository {
     _onDataChanged?.call();
   }
 
+  void _onListenError(Object error) {
+    debugPrint('Listener Firestore gagal: $error');
+  }
+
+  /// Terbaru lebih dulu. Data yang tanggalnya belum terisi server dianggap terbaru.
+  static int _newestFirst(DateTime? a, DateTime? b) {
+    if (a == null && b == null) return 0;
+    if (a == null) return -1;
+    if (b == null) return 1;
+    return b.compareTo(a);
+  }
+
+  /// Terlama lebih dulu. Data yang tanggalnya belum terisi server ditaruh paling akhir.
+  static int _oldestFirst(DateTime? a, DateTime? b) => _newestFirst(b, a);
+
   void _startListeners() {
-    _subscriptions.add(
-      _firestore.collection('students').snapshots().listen((snapshot) {
-        _students = snapshot.docs
-            .map((doc) => StudentBook.fromMap(doc.data()))
-            .toList(growable: false);
-        _notify();
-      }),
-    );
+    // Hindari listener ganda bila sesi dimulai ulang (registrasi lalu masuk).
+    dispose();
 
-    _subscriptions.add(
-      _firestore
-          .collection('mutations')
-          .orderBy('createdAt', descending: true)
-          .snapshots()
-          .listen((snapshot) {
-        _mutations = snapshot.docs
-            .map((doc) => CashMutation.fromMap(doc.data()))
-            .toList(growable: false);
-        _notify();
-      }),
-    );
+    final bookNo = _currentStudentBookNo;
+    if (_currentUserProfile?.role == UserRole.parent) {
+      // Wali murid hanya boleh membaca data anaknya sendiri (lihat firestore.rules),
+      // jadi daftar siswa, pengguna, dan seluruh mutasi tidak boleh dipantau.
+      if (bookNo != null && bookNo.isNotEmpty) {
+        _subscriptions.add(
+          _firestore.collection('students').doc(bookNo).snapshots().listen(
+            (doc) {
+              final data = doc.data();
+              _students = data == null ? [] : [StudentBook.fromMap(data)];
+              _notify();
+            },
+            onError: _onListenError,
+          ),
+        );
 
-    _subscriptions.add(
-      _firestore
-          .collection('notes')
-          .orderBy('createdAt', descending: false)
-          .snapshots()
-          .listen((snapshot) {
-        _notes = snapshot.docs
-            .map((doc) => ParentNote.fromMap(doc.data()))
-            .toList(growable: false);
-        _notify();
-      }),
-    );
+        // Diurutkan di sisi klien supaya tidak butuh indeks gabungan Firestore.
+        _subscriptions.add(
+          _firestore
+              .collection('mutations')
+              .where('studentBookNo', isEqualTo: bookNo)
+              .snapshots()
+              .listen(
+            (snapshot) {
+              _mutations = snapshot.docs
+                  .map((doc) => CashMutation.fromMap(doc.data()))
+                  .toList()
+                ..sort((a, b) => _newestFirst(a.createdAt, b.createdAt));
+              _notify();
+            },
+            onError: _onListenError,
+          ),
+        );
+
+        _subscriptions.add(
+          _firestore
+              .collection('notes')
+              .where('studentBookNo', isEqualTo: bookNo)
+              .snapshots()
+              .listen(
+            (snapshot) {
+              _notes = snapshot.docs
+                  .map((doc) => ParentNote.fromMap(doc.data()))
+                  .toList()
+                ..sort((a, b) => _oldestFirst(a.createdAt, b.createdAt));
+              _notify();
+            },
+            onError: _onListenError,
+          ),
+        );
+      }
+    } else {
+      _subscriptions.add(
+        _firestore.collection('students').snapshots().listen(
+          (snapshot) {
+            _students = snapshot.docs
+                .map((doc) => StudentBook.fromMap(doc.data()))
+                .toList(growable: false);
+            _notify();
+          },
+          onError: _onListenError,
+        ),
+      );
+
+      _subscriptions.add(
+        _firestore
+            .collection('mutations')
+            .orderBy('createdAt', descending: true)
+            .snapshots()
+            .listen(
+          (snapshot) {
+            _mutations = snapshot.docs
+                .map((doc) => CashMutation.fromMap(doc.data()))
+                .toList(growable: false);
+            _notify();
+          },
+          onError: _onListenError,
+        ),
+      );
+
+      _subscriptions.add(
+        _firestore
+            .collection('notes')
+            .orderBy('createdAt', descending: false)
+            .snapshots()
+            .listen(
+          (snapshot) {
+            _notes = snapshot.docs
+                .map((doc) => ParentNote.fromMap(doc.data()))
+                .toList(growable: false);
+            _notify();
+          },
+          onError: _onListenError,
+        ),
+      );
+
+      _subscriptions.add(
+        _firestore.collection('users').snapshots().listen(
+          (snapshot) {
+            _users = snapshot.docs
+                .map((doc) => AppUser.fromMap(doc.data()))
+                .toList(growable: false);
+            _notify();
+          },
+          onError: _onListenError,
+        ),
+      );
+    }
 
     _subscriptions.add(
       _firestore
           .collection('announcements')
           .orderBy('createdAt', descending: true)
           .snapshots()
-          .listen((snapshot) {
-        _announcements = snapshot.docs
-            .map((doc) => SchoolAnnouncement.fromMap(doc.data()))
-            .toList(growable: false);
-        _notify();
-      }),
-    );
-
-    _subscriptions.add(
-      _firestore.collection('users').snapshots().listen((snapshot) {
-        _users = snapshot.docs
-            .map((doc) => AppUser.fromMap(doc.data()))
-            .toList(growable: false);
-        _notify();
-      }),
-    );
-
-    _subscriptions.add(
-      _firestore.collection('settings').doc('school').snapshots().listen((doc) {
-        if (doc.exists && doc.data() != null) {
-          _settings = SchoolSettings.fromMap(doc.data()!);
+          .listen(
+        (snapshot) {
+          _announcements = snapshot.docs
+              .map((doc) => SchoolAnnouncement.fromMap(doc.data()))
+              .toList(growable: false);
           _notify();
-        }
-      }),
+        },
+        onError: _onListenError,
+      ),
+    );
+
+    _subscriptions.add(
+      _firestore.collection('settings').doc('school').snapshots().listen(
+        (doc) {
+          if (doc.exists && doc.data() != null) {
+            _settings = SchoolSettings.fromMap(doc.data()!);
+            _notify();
+          }
+        },
+        onError: _onListenError,
+      ),
     );
   }
 
@@ -550,6 +640,9 @@ class FirebaseSipenaRepository implements SipenaRepository {
   }) async {
     final normalizedBookNo = bookNo.trim().toUpperCase();
     final normalizedCode = activationCode.trim().toUpperCase();
+    if (normalizedBookNo.isEmpty || normalizedCode.isEmpty) {
+      throw ArgumentError('Nomor buku dan kode aktivasi sekolah wajib diisi.');
+    }
 
     final credential = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
@@ -557,30 +650,17 @@ class FirebaseSipenaRepository implements SipenaRepository {
     );
 
     try {
-      final codeRef =
-          _firestore.collection('activation_codes').doc(normalizedBookNo);
-      final codeDoc = await codeRef.get();
-      if (!codeDoc.exists || codeDoc.data() == null) {
-        throw ArgumentError(
-          'Nomor buku tabungan $normalizedBookNo tidak ditemukan.',
-        );
-      }
-
-      final codeData = codeDoc.data()!;
-      final expectedCode =
-          (codeData['activationCode'] ?? '').toString().toUpperCase();
-      final isUsed = (codeData['isUsed'] ?? false) as bool;
-      if (isUsed) {
-        throw ArgumentError('Kode aktivasi untuk buku ini sudah digunakan.');
-      }
-      if (expectedCode != normalizedCode) {
-        throw ArgumentError('Kode aktivasi sekolah tidak cocok.');
-      }
-
       final uid = credential.user!.uid;
+      final trimmedEmail = email.trim();
       final updatedPhone = phone.trim();
+      final studentRef =
+          _firestore.collection('students').doc(normalizedBookNo);
 
-      await _firestore.collection('users').doc(uid).set({
+      // Kode aktivasi tidak dapat dibaca klien. Tiga dokumen ditulis dalam satu
+      // batch dan firestore.rules mencocokkan kode di server. Bila kode salah,
+      // sudah dipakai, atau buku tidak ada, tidak ada satu pun yang tersimpan.
+      final batch = _firestore.batch();
+      batch.set(_firestore.collection('users').doc(uid), {
         'name': 'Wali Murid ($normalizedBookNo)',
         'roleLabel': 'Wali Murid · $normalizedBookNo',
         'role': UserRole.parent.name,
@@ -588,25 +668,46 @@ class FirebaseSipenaRepository implements SipenaRepository {
         'statusLabel': 'Aktif · Android Wali',
         'isPending': false,
         'studentBookNo': normalizedBookNo,
-        'email': email.trim(),
+        'email': trimmedEmail,
+        'activationCode': normalizedCode,
       });
-
-      final studentRef =
-          _firestore.collection('students').doc(normalizedBookNo);
-      await studentRef.update({
+      batch.update(studentRef, {
         'isParentActive': true,
         if (updatedPhone.isNotEmpty) 'phone': updatedPhone,
         'parentUid': uid,
-        'parentEmail': email.trim(),
+        'parentEmail': trimmedEmail,
       });
+      batch.update(
+        _firestore.collection('activation_codes').doc(normalizedBookNo),
+        {'isUsed': true},
+      );
+      await batch.commit();
 
-      await codeRef.update({'isUsed': true});
+      _currentUserProfile = AppUser(
+        name: 'Wali Murid ($normalizedBookNo)',
+        roleLabel: 'Wali Murid · $normalizedBookNo',
+        role: UserRole.parent,
+        phone: updatedPhone,
+        statusLabel: 'Aktif · Android Wali',
+        isPending: false,
+      );
+      _currentStudentBookNo = normalizedBookNo;
 
       final studentSnap = await studentRef.get();
       _startListeners();
       return StudentBook.fromMap(studentSnap.data()!);
     } catch (e) {
-      await credential.user?.delete();
+      try {
+        await credential.user?.delete();
+      } catch (_) {
+        // Abaikan: galat asli lebih berguna bagi pengguna.
+      }
+      if (e is FirebaseException &&
+          (e.code == 'permission-denied' || e.code == 'not-found')) {
+        throw ArgumentError(
+          'Nomor buku atau kode aktivasi tidak cocok, atau sudah dipakai.',
+        );
+      }
       rethrow;
     }
   }
