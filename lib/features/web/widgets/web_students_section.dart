@@ -1,6 +1,278 @@
 ﻿part of '../web_shell.dart';
 
 extension _WebStudentsSection on _WebShellState {
+  /// Hanya pengelola (admin) yang boleh menerbitkan buku siswa baru,
+  /// selaras dengan aturan Firestore (create students = admin).
+  bool get _canAddStudent {
+    if (_isGuruRole) return false;
+    final profile = widget.store.currentUserProfile;
+    return profile == null || profile.role == UserRole.admin;
+  }
+
+  String _describeError(Object err) {
+    if (err is ArgumentError) return err.message.toString();
+    if (err is StateError) return err.message;
+    return 'Gagal menyimpan: $err';
+  }
+
+  Future<void> _openAddStudentDialog() async {
+    final nisCtrl = TextEditingController();
+    final nameCtrl = TextEditingController();
+    final guardianCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    final birthCtrl = TextEditingController();
+    final addressCtrl = TextEditingController();
+    final healthCtrl = TextEditingController();
+    var group = 'Kelompok A';
+    var relation = 'Ibu Kandung';
+    var saving = false;
+
+    final created = await showDialog<StudentBook>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) {
+        String? errorText;
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            Future<void> submit() async {
+              setModalState(() {
+                saving = true;
+                errorText = null;
+              });
+              try {
+                final student = await widget.store.addStudent(
+                  nis: nisCtrl.text,
+                  name: nameCtrl.text,
+                  group: group,
+                  guardianName: guardianCtrl.text,
+                  guardianRelation: relation,
+                  phone: phoneCtrl.text,
+                  birthInfo: birthCtrl.text,
+                  address: addressCtrl.text,
+                  healthNote: healthCtrl.text,
+                );
+                if (ctx.mounted) Navigator.of(ctx).pop(student);
+              } catch (err) {
+                setModalState(() {
+                  saving = false;
+                  errorText = _describeError(err);
+                });
+              }
+            }
+
+            return AlertDialog(
+              backgroundColor: SipenaColors.surface,
+              title: Text('Tambah Siswa', style: SipenaTheme.headingStyle(18)),
+              content: SizedBox(
+                width: 480,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        controller: nameCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Nama Lengkap Siswa *',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: nisCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'NIS',
+                          hintText: 'Contoh: PAUD-2026-001',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: group,
+                        decoration: const InputDecoration(
+                          labelText: 'Kelompok *',
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'Kelompok A',
+                            child: Text('Kelompok A'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'Kelompok B',
+                            child: Text('Kelompok B'),
+                          ),
+                        ],
+                        onChanged: (v) {
+                          if (v != null) setModalState(() => group = v);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: birthCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Tempat, Tanggal Lahir',
+                          hintText: 'Bandung, 14 Maret 2021',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: guardianCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Nama Wali Murid *',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: relation,
+                        decoration: const InputDecoration(
+                          labelText: 'Hubungan dengan Siswa',
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'Ibu Kandung',
+                            child: Text('Ibu Kandung'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'Ayah Kandung',
+                            child: Text('Ayah Kandung'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'Wali',
+                            child: Text('Wali'),
+                          ),
+                        ],
+                        onChanged: (v) {
+                          if (v != null) setModalState(() => relation = v);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: phoneCtrl,
+                        keyboardType: TextInputType.phone,
+                        decoration: const InputDecoration(
+                          labelText: 'Nomor Telepon Wali',
+                          hintText: '0812-2345-6789',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: addressCtrl,
+                        maxLines: 2,
+                        decoration: const InputDecoration(
+                          labelText: 'Alamat',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: healthCtrl,
+                        maxLines: 2,
+                        decoration: const InputDecoration(
+                          labelText: 'Catatan Kesehatan',
+                          hintText: 'Alergi, kebutuhan khusus, dan lainnya',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Nomor buku dan kode aktivasi dibuat otomatis. Saldo awal Rp 0.',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: SipenaColors.muted,
+                        ),
+                      ),
+                      if (errorText != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          errorText!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: SipenaColors.error,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                OutlinedButton(
+                  onPressed: saving ? null : () => Navigator.of(ctx).pop(),
+                  child: const Text('Batal'),
+                ),
+                FilledButton(
+                  onPressed: saving ? null : submit,
+                  child: Text(saving ? 'Menyimpan...' : 'Terbitkan Buku'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (created == null || !mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: SipenaColors.surface,
+        title: Text(
+          'Buku Tabungan Terbit',
+          style: SipenaTheme.headingStyle(18),
+        ),
+        content: SizedBox(
+          width: 400,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${created.name} · ${created.group}',
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Nomor Buku',
+                style: TextStyle(fontSize: 11.5, color: SipenaColors.muted),
+              ),
+              SelectableText(
+                created.bookNo,
+                style: SipenaTheme.tabularStyle(
+                  size: 18,
+                  color: SipenaColors.textSecondary,
+                  weight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Kode Aktivasi',
+                style: TextStyle(fontSize: 11.5, color: SipenaColors.muted),
+              ),
+              SelectableText(
+                created.activationCode,
+                style: SipenaTheme.tabularStyle(
+                  size: 18,
+                  color: SipenaColors.textSecondary,
+                  weight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Serahkan nomor buku dan kode ini kepada wali murid untuk registrasi di aplikasi Android. Kode hanya dapat dipakai satu kali.',
+                style: TextStyle(fontSize: 11.5, color: SipenaColors.muted),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Selesai'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildStudents() {
     final query = _searchQuery.trim().toLowerCase();
     final filtered = widget.store.students.where((s) {
@@ -34,9 +306,20 @@ extension _WebStudentsSection on _WebShellState {
                 ),
               ],
             ),
-            FilledButton(
-              onPressed: () => _openCashModal(isDeposit: true),
-              child: const Text('Catat Setoran'),
+            Row(
+              children: [
+                if (_canAddStudent) ...[
+                  OutlinedButton(
+                    onPressed: _openAddStudentDialog,
+                    child: const Text('Tambah Siswa'),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                FilledButton(
+                  onPressed: () => _openCashModal(isDeposit: true),
+                  child: const Text('Catat Setoran'),
+                ),
+              ],
             ),
           ],
         ),

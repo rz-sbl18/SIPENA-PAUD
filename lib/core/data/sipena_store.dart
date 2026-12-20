@@ -148,6 +148,32 @@ class SipenaStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<StudentBook> addStudent({
+    required String nis,
+    required String name,
+    required String group,
+    required String guardianName,
+    required String guardianRelation,
+    required String phone,
+    required String birthInfo,
+    required String address,
+    required String healthNote,
+  }) async {
+    final student = await _repository.addStudent(
+      nis: nis,
+      name: name,
+      group: group,
+      guardianName: guardianName,
+      guardianRelation: guardianRelation,
+      phone: phone,
+      birthInfo: birthInfo,
+      address: address,
+      healthNote: healthNote,
+    );
+    notifyListeners();
+    return student;
+  }
+
   void sendParentReply({
     required String studentBookNo,
     required String sender,
