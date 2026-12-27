@@ -90,16 +90,168 @@ extension _WebAdminCommSection on _WebShellState {
     );
   }
 
+  Future<void> _openAddAnnouncementDialog() async {
+    final titleCtrl = TextEditingController();
+    final bodyCtrl = TextEditingController();
+    var category = 'SURAT EDARAN UTAMA';
+    var saving = false;
+    String? errorText;
+
+    final profile = widget.store.currentUserProfile;
+    final author = (profile != null && profile.name.trim().isNotEmpty)
+        ? profile.name.trim()
+        : (_isGuruRole ? 'Ibu Neni' : 'Ibu Dewi');
+
+    final published = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          Future<void> submit() async {
+            setModalState(() {
+              saving = true;
+              errorText = null;
+            });
+            try {
+              await widget.store.addAnnouncement(
+                category: category,
+                title: titleCtrl.text,
+                body: bodyCtrl.text,
+                author: author,
+              );
+              if (ctx.mounted) Navigator.of(ctx).pop(true);
+            } catch (err) {
+              setModalState(() {
+                saving = false;
+                errorText = _describeError(err);
+              });
+            }
+          }
+
+          return AlertDialog(
+            backgroundColor: SipenaColors.surface,
+            title: Text(
+              'Tulis Pengumuman',
+              style: SipenaTheme.headingStyle(18),
+            ),
+            content: SizedBox(
+              width: 480,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    DropdownButtonFormField<String>(
+                      initialValue: category,
+                      decoration: const InputDecoration(labelText: 'Kategori'),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'SURAT EDARAN UTAMA',
+                          child: Text('Surat Edaran Utama'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'EDARAN KAS SEKOLAH',
+                          child: Text('Edaran Kas Sekolah'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'INFO KEGIATAN',
+                          child: Text('Info Kegiatan'),
+                        ),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) setModalState(() => category = v);
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: titleCtrl,
+                      maxLength: maxAnnouncementTitleLength,
+                      decoration: const InputDecoration(
+                        labelText: 'Judul *',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: bodyCtrl,
+                      maxLines: 6,
+                      maxLength: maxAnnouncementBodyLength,
+                      decoration: const InputDecoration(
+                        labelText: 'Isi Pengumuman *',
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Terbit atas nama $author. Tanggal diisi otomatis.',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: SipenaColors.muted,
+                      ),
+                    ),
+                    if (errorText != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        errorText!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: SipenaColors.error,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              OutlinedButton(
+                onPressed: saving ? null : () => Navigator.of(ctx).pop(false),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                onPressed: saving ? null : submit,
+                child: Text(saving ? 'Menyimpan...' : 'Terbitkan'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    if (published == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pengumuman diterbitkan.')),
+      );
+    }
+  }
+
   Widget _buildAnnouncements() {
+    final announcements = widget.store.announcements;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Papan Pengumuman & Edaran Sekolah',
-          style: SipenaTheme.headingStyle(22),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                'Papan Pengumuman & Edaran Sekolah',
+                style: SipenaTheme.headingStyle(22),
+              ),
+            ),
+            const SizedBox(width: 12),
+            FilledButton(
+              onPressed: _openAddAnnouncementDialog,
+              child: const Text('Tulis Pengumuman'),
+            ),
+          ],
         ),
         const SizedBox(height: 18),
-        for (final ann in widget.store.announcements) ...[
+        if (announcements.isEmpty)
+          const Text(
+            'Belum ada pengumuman. Tekan "Tulis Pengumuman" untuk menerbitkan yang pertama.',
+            style: TextStyle(fontSize: 13, color: SipenaColors.muted),
+          ),
+        for (final ann in announcements) ...[
           LedgerCard(
             headerTitle: '${ann.category} · ${ann.dateLabel}',
             padding: const EdgeInsets.all(20),

@@ -174,6 +174,22 @@ class SipenaStore extends ChangeNotifier {
     return student;
   }
 
+  Future<SchoolAnnouncement> addAnnouncement({
+    required String category,
+    required String title,
+    required String body,
+    required String author,
+  }) async {
+    final announcement = await _repository.addAnnouncement(
+      category: category,
+      title: title,
+      body: body,
+      author: author,
+    );
+    notifyListeners();
+    return announcement;
+  }
+
   void sendParentReply({
     required String studentBookNo,
     required String sender,

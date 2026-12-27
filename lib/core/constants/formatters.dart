@@ -13,3 +13,13 @@ String formatRupiah(int amount, {bool signed = false, bool isCredit = true}) {
   if (!signed || absAmount == 0) return formatted;
   return isCredit ? '+$formatted' : '-$formatted';
 }
+
+const _monthAbbreviations = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+];
+
+/// Label tanggal singkat berbahasa Indonesia, mis. `27 Des 2026`.
+String formatDateLabel(DateTime date) {
+  return '${date.day} ${_monthAbbreviations[date.month - 1]} ${date.year}';
+}
