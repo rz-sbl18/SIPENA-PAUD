@@ -227,13 +227,14 @@ test('registrasi wali dengan kode salah ditolak seluruhnya', async () => {
   await assertFails(
     registrationBatch(db, 'newParent', '26-A02', 'TC-SALAH1').commit(),
   );
-  await env.withSecurityRulesDisabled(async (ctx) => {
-    const user = await ctx.firestore().doc('users/newParent').get();
-    const student = await ctx.firestore().doc('students/26-A02').get();
-    if (user.exists || student.data().isParentActive) {
-      throw new Error('Batch gagal tetapi sebagian data tersimpan');
-    }
-  });
+  // Dibaca sebagai admin: withSecurityRulesDisabled di sini memicu galat
+  // 'settings can no longer be changed' pada SDK, bukan galat rules.
+  const adminDb = as('admin1');
+  const user = await adminDb.doc('users/newParent').get();
+  const student = await adminDb.doc('students/26-A02').get();
+  if (user.exists || student.data().isParentActive) {
+    throw new Error('Batch gagal tetapi sebagian data tersimpan');
+  }
 });
 
 test('kode yang sudah dipakai tidak bisa dipakai lagi', async () => {
