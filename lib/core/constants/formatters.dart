@@ -23,3 +23,14 @@ const _monthAbbreviations = [
 String formatDateLabel(DateTime date) {
   return '${date.day} ${_monthAbbreviations[date.month - 1]} ${date.year}';
 }
+
+/// Waktu Indonesia Barat (UTC+7), tidak bergantung zona waktu perangkat.
+DateTime toWib(DateTime date) => date.toUtc().add(const Duration(hours: 7));
+
+/// Label jam singkat, mis. `08.14 WIB`.
+String formatTimeLabel(DateTime date) {
+  final wib = toWib(date);
+  final hour = wib.hour.toString().padLeft(2, '0');
+  final minute = wib.minute.toString().padLeft(2, '0');
+  return '$hour.$minute WIB';
+}

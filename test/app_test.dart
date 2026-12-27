@@ -13,10 +13,10 @@ void main() {
       expect(formatRupiah(10000, signed: true, isCredit: false), '-Rp 10.000');
     });
 
-    test('deposit updates balance and withdrawal validates balance', () {
+    test('deposit updates balance and withdrawal validates balance', () async {
       final store = SipenaStore();
       final before = store.findStudent('25-B04').balance;
-      store.recordDeposit(
+      await store.recordDeposit(
         bookNo: '25-B04',
         amount: 20000,
         description: 'Setoran mingguan',
@@ -24,8 +24,8 @@ void main() {
       );
       expect(store.findStudent('25-B04').balance, before + 20000);
 
-      expect(
-        () => store.recordWithdrawal(
+      await expectLater(
+        store.recordWithdrawal(
           bookNo: '25-B04',
           amount: 500000,
           description: 'Melebihi saldo',

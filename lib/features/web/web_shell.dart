@@ -160,27 +160,29 @@ class _WebShellState extends State<WebShell> {
                   child: const Text('Batal'),
                 ),
                 FilledButton(
-                  onPressed: () {
+                  onPressed: () async {
                     final amount =
                         int.tryParse(amountController.text.trim()) ?? 0;
+                    final messenger = ScaffoldMessenger.of(context);
                     try {
                       if (isDeposit) {
-                        widget.store.recordDeposit(
+                        await widget.store.recordDeposit(
                           bookNo: selectedBook,
                           amount: amount,
                           description: descController.text,
                           recorder: recorder,
                         );
                       } else {
-                        widget.store.recordWithdrawal(
+                        await widget.store.recordWithdrawal(
                           bookNo: selectedBook,
                           amount: amount,
                           description: descController.text,
                           recorder: recorder,
                         );
                       }
+                      if (!ctx.mounted) return;
                       Navigator.of(ctx).pop();
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      messenger.showSnackBar(
                         SnackBar(
                           content: Text(
                             isDeposit
@@ -191,6 +193,8 @@ class _WebShellState extends State<WebShell> {
                       );
                     } on ArgumentError catch (err) {
                       setModalState(() => errorText = err.message.toString());
+                    } on StateError catch (err) {
+                      setModalState(() => errorText = err.message);
                     }
                   },
                   style: FilledButton.styleFrom(

@@ -1,5 +1,6 @@
 ﻿import '../core/constants/formatters.dart';
 import '../core/data/announcement_factory.dart';
+import '../core/data/receipt_number.dart';
 import '../core/data/student_identifiers.dart';
 import '../models/app_user.dart';
 import '../models/cash_mutation.dart';
@@ -22,14 +23,18 @@ abstract class SipenaRepository {
   StudentBook findStudent(String bookNo);
   StudentBook? findStudentOrNull(String bookNo);
 
-  CashMutation recordDeposit({
+  /// Mencatat setoran dan menunggu sampai benar-benar tersimpan (A1).
+  /// Melempar [ArgumentError]/[StateError] bila gagal, supaya UI tidak
+  /// menampilkan berhasil sebelum server mengonfirmasi.
+  Future<CashMutation> recordDeposit({
     required String bookNo,
     required int amount,
     required String description,
     required String recorder,
   });
 
-  CashMutation recordWithdrawal({
+  /// Mencatat penarikan dan menunggu sampai benar-benar tersimpan (A1).
+  Future<CashMutation> recordWithdrawal({
     required String bookNo,
     required int amount,
     required String description,
@@ -82,7 +87,6 @@ abstract class SipenaRepository {
 }
 
 class InMemorySipenaRepository implements SipenaRepository {
-  int _receiptCounter = 42;
 
   final List<StudentBook> _students = [
     const StudentBook(
@@ -173,10 +177,9 @@ class InMemorySipenaRepository implements SipenaRepository {
   ];
 
   final List<CashMutation> _mutations = [
-    const CashMutation(
+    CashMutation(
       receiptNo: 'KM-2612-041',
-      dateLabel: '15 Des 2026',
-      timeLabel: '08.14 WIB',
+      createdAt: DateTime(2026, 12, 15, 8, 14),
       studentBookNo: '25-B04',
       studentName: 'Aisyah Putri',
       group: 'Kelompok B',
@@ -186,10 +189,9 @@ class InMemorySipenaRepository implements SipenaRepository {
       isCredit: true,
       balanceAfter: 50000,
     ),
-    const CashMutation(
+    CashMutation(
       receiptNo: 'KM-2612-040',
-      dateLabel: '15 Des 2026',
-      timeLabel: '08.05 WIB',
+      createdAt: DateTime(2026, 12, 15, 8, 5),
       studentBookNo: '25-B07',
       studentName: 'Zahra Amelia',
       group: 'Kelompok B',
@@ -199,10 +201,9 @@ class InMemorySipenaRepository implements SipenaRepository {
       isCredit: true,
       balanceAfter: 95000,
     ),
-    const CashMutation(
+    CashMutation(
       receiptNo: 'KK-2612-009',
-      dateLabel: '14 Des 2026',
-      timeLabel: '10.20 WIB',
+      createdAt: DateTime(2026, 12, 14, 10, 20),
       studentBookNo: '25-A02',
       studentName: 'Budi Santoso',
       group: 'Kelompok A',
@@ -212,10 +213,9 @@ class InMemorySipenaRepository implements SipenaRepository {
       isCredit: false,
       balanceAfter: 42000,
     ),
-    const CashMutation(
+    CashMutation(
       receiptNo: 'KM-2612-039',
-      dateLabel: '14 Des 2026',
-      timeLabel: '08.30 WIB',
+      createdAt: DateTime(2026, 12, 14, 8, 30),
       studentBookNo: '25-B11',
       studentName: 'Nadira Khairunnisa',
       group: 'Kelompok B',
@@ -225,10 +225,9 @@ class InMemorySipenaRepository implements SipenaRepository {
       isCredit: true,
       balanceAfter: 68000,
     ),
-    const CashMutation(
+    CashMutation(
       receiptNo: 'KM-2612-038',
-      dateLabel: '12 Des 2026',
-      timeLabel: '08.18 WIB',
+      createdAt: DateTime(2026, 12, 12, 8, 18),
       studentBookNo: '25-A09',
       studentName: 'Muhammad Rafli',
       group: 'Kelompok A',
@@ -383,12 +382,12 @@ class InMemorySipenaRepository implements SipenaRepository {
   }
 
   @override
-  CashMutation recordDeposit({
+  Future<CashMutation> recordDeposit({
     required String bookNo,
     required int amount,
     required String description,
     required String recorder,
-  }) {
+  }) async {
     if (amount <= 0) {
       throw ArgumentError('Nominal setoran harus lebih dari Rp 0.');
     }
@@ -403,11 +402,9 @@ class InMemorySipenaRepository implements SipenaRepository {
     );
     _students[index] = updated;
 
-    _receiptCounter++;
     final mutation = CashMutation(
-      receiptNo: 'KM-2612-${_receiptCounter.toString().padLeft(3, '0')}',
-      dateLabel: '16 Des 2026',
-      timeLabel: 'Baru saja',
+      receiptNo: generateReceiptNo('KM'),
+      createdAt: DateTime.now(),
       studentBookNo: updated.bookNo,
       studentName: updated.name,
       group: updated.group,
@@ -424,12 +421,12 @@ class InMemorySipenaRepository implements SipenaRepository {
   }
 
   @override
-  CashMutation recordWithdrawal({
+  Future<CashMutation> recordWithdrawal({
     required String bookNo,
     required int amount,
     required String description,
     required String recorder,
-  }) {
+  }) async {
     if (amount <= 0) {
       throw ArgumentError('Nominal penarikan harus lebih dari Rp 0.');
     }
@@ -449,11 +446,9 @@ class InMemorySipenaRepository implements SipenaRepository {
     );
     _students[index] = updated;
 
-    _receiptCounter++;
     final mutation = CashMutation(
-      receiptNo: 'KK-2612-${_receiptCounter.toString().padLeft(3, '0')}',
-      dateLabel: '16 Des 2026',
-      timeLabel: 'Baru saja',
+      receiptNo: generateReceiptNo('KK'),
+      createdAt: DateTime.now(),
       studentBookNo: updated.bookNo,
       studentName: updated.name,
       group: updated.group,

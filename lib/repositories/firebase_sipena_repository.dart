@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/constants/formatters.dart';
 import '../core/data/announcement_factory.dart';
+import '../core/data/receipt_number.dart';
 import '../core/data/student_identifiers.dart';
 import '../models/app_user.dart';
 import '../models/cash_mutation.dart';
@@ -301,29 +302,20 @@ class FirebaseSipenaRepository implements SipenaRepository {
   String? _currentStudentBookNo;
   String? get currentStudentBookNo => _currentStudentBookNo;
 
-  String _generateReceiptNo(String prefix) {
-    final now = DateTime.now();
-    final suffix = (now.millisecondsSinceEpoch % 100000).toString().padLeft(5, '0');
-    return '$prefix-${now.year.toString().substring(2)}${now.month.toString().padLeft(2, '0')}-$suffix';
-  }
-
   @override
-  CashMutation recordDeposit({
+  Future<CashMutation> recordDeposit({
     required String bookNo,
     required int amount,
     required String description,
     required String recorder,
-  }) {
+  }) async {
     if (amount <= 0) {
       throw ArgumentError('Nominal setoran harus lebih dari Rp 0.');
     }
     final student = findStudent(bookNo);
-    final receiptNo = _generateReceiptNo('KM');
-    final nextBalance = student.balance + amount;
     final mutation = CashMutation(
-      receiptNo: receiptNo,
-      dateLabel: 'Hari ini',
-      timeLabel: 'Baru saja',
+      receiptNo: generateReceiptNo('KM'),
+      createdAt: DateTime.now(),
       studentBookNo: student.bookNo,
       studentName: student.name,
       group: student.group,
@@ -333,26 +325,26 @@ class FirebaseSipenaRepository implements SipenaRepository {
       recorder: recorder,
       amount: amount,
       isCredit: true,
-      balanceAfter: nextBalance,
+      balanceAfter: student.balance + amount,
     );
 
-    unawaited(_commitAtomicMutation(
+    // A1: ditunggu sampai server mengonfirmasi; kegagalan dilempar ke UI.
+    final confirmedBalance = await _commitAtomicMutation(
       bookNo: bookNo,
       amount: amount,
       isCredit: true,
       mutation: mutation,
-    ));
-
-    return mutation;
+    );
+    return mutation.copyWith(balanceAfter: confirmedBalance);
   }
 
   @override
-  CashMutation recordWithdrawal({
+  Future<CashMutation> recordWithdrawal({
     required String bookNo,
     required int amount,
     required String description,
     required String recorder,
-  }) {
+  }) async {
     if (amount <= 0) {
       throw ArgumentError('Nominal penarikan harus lebih dari Rp 0.');
     }
@@ -362,12 +354,9 @@ class FirebaseSipenaRepository implements SipenaRepository {
         'Saldo ${student.name} tidak mencukupi (${formatRupiah(student.balance)}).',
       );
     }
-    final receiptNo = _generateReceiptNo('KK');
-    final nextBalance = student.balance - amount;
     final mutation = CashMutation(
-      receiptNo: receiptNo,
-      dateLabel: 'Hari ini',
-      timeLabel: 'Baru saja',
+      receiptNo: generateReceiptNo('KK'),
+      createdAt: DateTime.now(),
       studentBookNo: student.bookNo,
       studentName: student.name,
       group: student.group,
@@ -377,22 +366,23 @@ class FirebaseSipenaRepository implements SipenaRepository {
       recorder: recorder,
       amount: amount,
       isCredit: false,
-      balanceAfter: nextBalance,
+      balanceAfter: student.balance - amount,
     );
 
-    unawaited(_commitAtomicMutation(
+    // A1: ditunggu sampai server mengonfirmasi; kegagalan dilempar ke UI.
+    final confirmedBalance = await _commitAtomicMutation(
       bookNo: bookNo,
       amount: amount,
       isCredit: false,
       mutation: mutation,
-    ));
-
-    return mutation;
+    );
+    return mutation.copyWith(balanceAfter: confirmedBalance);
   }
 
   /// Transaksi atomik Cloud Firestore menggunakan [runTransaction] agar
   /// pembaruan saldo buku tabungan dan pencatatan mutasi tidak pernah selisih.
-  Future<void> _commitAtomicMutation({
+  /// Mengembalikan saldo akhir yang dikonfirmasi server.
+  Future<int> _commitAtomicMutation({
     required String bookNo,
     required int amount,
     required bool isCredit,
@@ -402,7 +392,8 @@ class FirebaseSipenaRepository implements SipenaRepository {
     final mutationRef =
         _firestore.collection('mutations').doc(mutation.receiptNo);
 
-    await _firestore.runTransaction((transaction) async {
+    try {
+      return await _firestore.runTransaction<int>((transaction) async {
       final snapshot = await transaction.get(studentRef);
       if (!snapshot.exists || snapshot.data() == null) {
         throw StateError('Buku tabungan $bookNo tidak ditemukan di Firestore.');
@@ -429,12 +420,19 @@ class FirebaseSipenaRepository implements SipenaRepository {
         'totalWithdrawals': updatedWithdrawals,
       });
 
-      transaction.set(mutationRef, {
-        ...mutation.toMap(),
-        'balanceAfter': updatedBalance,
-        'createdAt': FieldValue.serverTimestamp(),
+        transaction.set(mutationRef, {
+          ...mutation.toMap(),
+          'balanceAfter': updatedBalance,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+        return updatedBalance;
       });
-    });
+    } on FirebaseException catch (e) {
+      throw StateError(
+        'Transaksi gagal tersimpan ke server (${e.code}). '
+        'Saldo tidak berubah, coba lagi.',
+      );
+    }
   }
 
   @override

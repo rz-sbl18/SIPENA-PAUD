@@ -87,13 +87,13 @@ class SipenaStore extends ChangeNotifier {
       ? _repository.authError
       : null;
 
-  CashMutation recordDeposit({
+  Future<CashMutation> recordDeposit({
     required String bookNo,
     required int amount,
     required String description,
     required String recorder,
-  }) {
-    final mutation = _repository.recordDeposit(
+  }) async {
+    final mutation = await _repository.recordDeposit(
       bookNo: bookNo,
       amount: amount,
       description: description,
@@ -103,13 +103,13 @@ class SipenaStore extends ChangeNotifier {
     return mutation;
   }
 
-  CashMutation recordWithdrawal({
+  Future<CashMutation> recordWithdrawal({
     required String bookNo,
     required int amount,
     required String description,
     required String recorder,
-  }) {
-    final mutation = _repository.recordWithdrawal(
+  }) async {
+    final mutation = await _repository.recordWithdrawal(
       bookNo: bookNo,
       amount: amount,
       description: description,
