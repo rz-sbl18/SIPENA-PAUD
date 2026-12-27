@@ -1,4 +1,5 @@
 ﻿import '../core/constants/formatters.dart';
+import '../core/data/announcement_factory.dart';
 import '../core/data/student_identifiers.dart';
 import '../models/app_user.dart';
 import '../models/cash_mutation.dart';
@@ -60,6 +61,14 @@ abstract class SipenaRepository {
     required String birthInfo,
     required String address,
     required String healthNote,
+  });
+
+  /// Menerbitkan pengumuman baru; tanggal dan keterangan dibuat otomatis.
+  Future<SchoolAnnouncement> addAnnouncement({
+    required String category,
+    required String title,
+    required String body,
+    required String author,
   });
 
   void sendParentReply({
@@ -267,7 +276,7 @@ class InMemorySipenaRepository implements SipenaRepository {
     ),
   ];
 
-  final List<SchoolAnnouncement> _announcements = const [
+  final List<SchoolAnnouncement> _announcements = [
     SchoolAnnouncement(
       category: 'SURAT EDARAN UTAMA',
       dateLabel: '14 Des 2026',
@@ -550,6 +559,23 @@ class InMemorySipenaRepository implements SipenaRepository {
     );
     _students.add(student);
     return student;
+  }
+
+  @override
+  Future<SchoolAnnouncement> addAnnouncement({
+    required String category,
+    required String title,
+    required String body,
+    required String author,
+  }) async {
+    final announcement = newAnnouncement(
+      category: category,
+      title: title,
+      body: body,
+      author: author,
+    );
+    _announcements.insert(0, announcement);
+    return announcement;
   }
 
   @override

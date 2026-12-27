@@ -2,10 +2,10 @@
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/constants/formatters.dart';
+import '../core/data/announcement_factory.dart';
 import '../core/data/student_identifiers.dart';
 import '../models/app_user.dart';
 import '../models/cash_mutation.dart';
@@ -540,6 +540,25 @@ class FirebaseSipenaRepository implements SipenaRepository {
       taken.add(student.bookNo);
     }
     throw StateError('Gagal menerbitkan nomor buku unik. Coba lagi.');
+  }
+
+  @override
+  Future<SchoolAnnouncement> addAnnouncement({
+    required String category,
+    required String title,
+    required String body,
+    required String author,
+  }) async {
+    final announcement = newAnnouncement(
+      category: category,
+      title: title,
+      body: body,
+      author: author,
+    );
+    // Daftar pengumuman diperbarui oleh listener snapshots, jadi tidak perlu
+    // menambah ke _announcements secara manual.
+    await _firestore.collection('announcements').add(announcement.toMap());
+    return announcement;
   }
 
   @override
