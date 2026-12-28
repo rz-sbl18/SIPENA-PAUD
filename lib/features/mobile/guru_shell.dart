@@ -21,6 +21,11 @@ class GuruShell extends StatefulWidget {
 class _GuruShellState extends State<GuruShell> {
   int _tabIndex = 0;
 
+  String get _currentRecorderName {
+    final name = widget.store.currentUserProfile?.name.trim();
+    return (name != null && name.isNotEmpty) ? name : 'Guru';
+  }
+
   Future<void> _openTransactionSheet({
     required bool isDeposit,
     String? initialBookNo,
@@ -131,14 +136,14 @@ class _GuruShellState extends State<GuruShell> {
                                   bookNo: selectedBook,
                                   amount: amount,
                                   description: descController.text,
-                                  recorder: 'Ibu Neni',
+                                  recorder: _currentRecorderName,
                                 );
                               } else {
                                 await widget.store.recordWithdrawal(
                                   bookNo: selectedBook,
                                   amount: amount,
                                   description: descController.text,
-                                  recorder: 'Ibu Neni',
+                                  recorder: _currentRecorderName,
                                 );
                               }
                               if (!ctx.mounted) return;
@@ -334,7 +339,7 @@ class _GuruShellState extends State<GuruShell> {
               children: [
                 Text(
                   _tabIndex == 0
-                      ? 'Ibu Neni'
+                      ? _currentRecorderName
                       : _tabIndex == 1
                           ? 'Buku Induk Siswa'
                           : _tabIndex == 2
@@ -578,7 +583,7 @@ class _GuruShellState extends State<GuruShell> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Ibu Neni Suryani, S.Pd.',
+                          _currentRecorderName,
                           style: SipenaTheme.headingStyle(16),
                         ),
                         const SizedBox(height: 4),

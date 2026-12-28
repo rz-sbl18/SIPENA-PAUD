@@ -66,6 +66,19 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _showForgotPasswordDialog() async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => _ForgotPasswordDialog(
+        initialEmail: _emailController.text.trim(),
+        isFirebaseBacked: widget.store.isFirebaseBacked,
+        mapAuthError: (code, fallback) =>
+            _mapAuthError(code, fallbackMessage: fallback),
+      ),
+    );
+  }
+
   String _mapAuthError(String code, {String? fallbackMessage}) {
     return switch (code) {
       'user-not-found' || 'invalid-credential' =>
@@ -190,6 +203,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           )
                         : const Text('Masuk dengan Email'),
                   ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: _isLoading ? null : _showForgotPasswordDialog,
+                      child: const Text('Lupa kata sandi?'),
+                    ),
+                  ),
                   if (!widget.store.isFirebaseBacked) ...[
                     const SizedBox(height: 20),
                     const Text(
@@ -278,6 +298,168 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ForgotPasswordDialog extends StatefulWidget {
+  const _ForgotPasswordDialog({
+    required this.initialEmail,
+    required this.isFirebaseBacked,
+    required this.mapAuthError,
+  });
+
+  final String initialEmail;
+  final bool isFirebaseBacked;
+  final String Function(String code, String? fallbackMessage) mapAuthError;
+
+  @override
+  State<_ForgotPasswordDialog> createState() => _ForgotPasswordDialogState();
+}
+
+class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
+  late final TextEditingController _emailController;
+  bool _isSending = false;
+  String? _errorText;
+  String? _successText;
+
+  static final _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+  static const _neutralSuccessMessage =
+      'Jika email terdaftar, tautan reset kata sandi telah dikirim. Periksa kotak masuk atau folder spam.';
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController = TextEditingController(text: widget.initialEmail);
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!widget.isFirebaseBacked) {
+      setState(() {
+        _errorText =
+            'Fitur reset kata sandi hanya tersedia saat terhubung ke Firebase.';
+        _successText = null;
+      });
+      return;
+    }
+
+    final email = _emailController.text.trim();
+    if (email.isEmpty || !_emailRegex.hasMatch(email)) {
+      setState(() {
+        _errorText = 'Masukkan alamat email yang valid.';
+        _successText = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _isSending = true;
+      _errorText = null;
+      _successText = null;
+    });
+
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+      if (!mounted) return;
+      setState(() {
+        _isSending = false;
+        _successText = _neutralSuccessMessage;
+      });
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSending = false;
+        if (e.code == 'user-not-found') {
+          _successText = _neutralSuccessMessage;
+        } else {
+          _errorText = widget.mapAuthError(e.code, e.message);
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSending = false;
+        _errorText = 'Gagal mengirim tautan reset: $e';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: SipenaColors.surface,
+      title: Text('Lupa Kata Sandi', style: SipenaTheme.headingStyle(17)),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Masukkan email akun Anda untuk menerima tautan reset kata sandi.',
+              style: TextStyle(fontSize: 12.5, color: SipenaColors.textSecondary),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              enabled: !_isSending,
+              decoration: const InputDecoration(
+                labelText: 'Email',
+                hintText: 'contoh@paud.sch.id',
+                fillColor: SipenaColors.bg,
+              ),
+            ),
+            if (_errorText != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _errorText!,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: SipenaColors.error,
+                ),
+              ),
+            ],
+            if (_successText != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _successText!,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: SipenaColors.primary,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        OutlinedButton(
+          onPressed: _isSending ? null : () => Navigator.of(context).pop(),
+          child: const Text('Tutup'),
+        ),
+        FilledButton(
+          onPressed: _isSending ? null : _submit,
+          child: _isSending
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: SipenaColors.surface,
+                  ),
+                )
+              : const Text('Kirim Tautan'),
+        ),
+      ],
     );
   }
 }
