@@ -352,6 +352,19 @@ class _ParentRegisterScreenState extends State<ParentRegisterScreen> {
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     children: [
+                      if (widget.store.isFirebaseBacked) ...[
+                        TextField(
+                          controller: _emailController,
+                          keyboardType: TextInputType.emailAddress,
+                          autocorrect: false,
+                          decoration: const InputDecoration(
+                            labelText: 'Email Wali Murid',
+                            hintText: 'contoh: wali@email.com',
+                            fillColor: SipenaColors.bg,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       TextField(
                         controller: _phoneController,
                         keyboardType: TextInputType.phone,
@@ -365,7 +378,8 @@ class _ParentRegisterScreenState extends State<ParentRegisterScreen> {
                         controller: _pinController,
                         obscureText: true,
                         decoration: const InputDecoration(
-                          labelText: 'Buat Kata Sandi Baru (Min. 8 Karakter)',
+                          labelText: 'Kata Sandi Baru',
+                          helperText: 'Minimal 8 karakter',
                           fillColor: SipenaColors.bg,
                         ),
                       ),

@@ -73,7 +73,7 @@ void main() {
       expect(find.text('Registrasi Wali Murid'), findsOneWidget);
 
       await tester.enterText(
-        find.widgetWithText(TextField, 'Buat Kata Sandi Baru (Min. 8 Karakter)'),
+        find.widgetWithText(TextField, 'Kata Sandi Baru'),
         'Sandi1234',
       );
       await tester.enterText(
