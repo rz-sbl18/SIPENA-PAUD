@@ -46,6 +46,17 @@ class _WebShellState extends State<WebShell> {
   int _detailTabIndex = 0;
   String _searchQuery = '';
   final _replyController = TextEditingController();
+  String _replyBookNo = '';
+
+  /// Siswa tujuan balasan Buku Penghubung. Bila pilihan belum ada atau
+  /// sudah tidak ada di daftar, jatuh ke siswa pertama.
+  String get _replyTargetBookNo {
+    final students = widget.store.students;
+    if (students.isEmpty) return '';
+    return students.any((s) => s.bookNo == _replyBookNo)
+        ? _replyBookNo
+        : students.first.bookNo;
+  }
 
   @override
   void dispose() {
