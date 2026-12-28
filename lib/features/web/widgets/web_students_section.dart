@@ -398,7 +398,10 @@ extension _WebStudentsSection on _WebShellState {
                           child: StatusBadge(
                             label: filtered[i].isParentActive
                                 ? 'Wali Terhubung'
-                                : 'Kode ${filtered[i].activationCode}',
+                                : (_canAddStudent &&
+                                        filtered[i].activationCode.isNotEmpty
+                                    ? 'Kode ${filtered[i].activationCode}'
+                                    : 'Belum Aktif'),
                             isWarning: !filtered[i].isParentActive,
                           ),
                         ),
@@ -499,7 +502,7 @@ extension _WebStudentsSection on _WebShellState {
             SummaryMetric(
               label: 'AKUMULASI SETORAN',
               value: formatRupiah(s.totalDeposits),
-              caption: 'Total setoran semester ganjil',
+              caption: 'Total setoran tercatat',
               valueColor: SipenaColors.success,
             ),
             SummaryMetric(
@@ -672,7 +675,10 @@ extension _WebStudentsSection on _WebShellState {
                       StatusBadge(
                         label: students[i].isParentActive
                             ? 'Aktif · Android'
-                            : 'Kode ${students[i].activationCode} Belum Aktif',
+                            : (_canAddStudent &&
+                                    students[i].activationCode.isNotEmpty
+                                ? 'Kode ${students[i].activationCode} Belum Aktif'
+                                : 'Belum Aktif'),
                         isWarning: !students[i].isParentActive,
                       ),
                       const SizedBox(width: 12),
