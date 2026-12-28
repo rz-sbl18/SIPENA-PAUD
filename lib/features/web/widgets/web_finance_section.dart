@@ -69,9 +69,49 @@ extension _WebFinanceSection on _WebShellState {
     );
   }
 
+  /// Satu baris ringkasan akun per peran, dihitung dari daftar akun nyata.
+  Widget _roleReportTile({
+    required String title,
+    required String subtitle,
+    required int total,
+    required int pending,
+  }) {
+    final activePercent =
+        total == 0 ? 0 : (((total - pending) * 100) / total).round();
+    final String badge;
+    if (total == 0) {
+      badge = 'Belum ada akun';
+    } else if (pending == 0) {
+      badge = 'Aktif Penuh';
+    } else {
+      badge = '$pending Menunggu';
+    }
+    return ListTile(
+      title: Text('$title ($total Akun \u00b7 $activePercent% Aktif)'),
+      subtitle: Text(subtitle),
+      trailing: StatusBadge(label: badge, isWarning: total == 0 || pending > 0),
+    );
+  }
+
   Widget _buildReports() {
     final store = widget.store;
-    final activeUsers = store.users.where((u) => !u.isPending).length;
+    final users = store.users;
+    final activeUsers = users.where((u) => !u.isPending).length;
+    final deposits = store.mutations.where((m) => m.isCredit).length;
+    final withdrawals = store.mutations.length - deposits;
+
+    ({int total, int pending}) countRole(UserRole role) {
+      final ofRole = users.where((u) => u.role == role);
+      return (
+        total: ofRole.length,
+        pending: ofRole.where((u) => u.isPending).length,
+      );
+    }
+
+    final admins = countRole(UserRole.admin);
+    final teachers = countRole(UserRole.teacher);
+    final parents = countRole(UserRole.parent);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -82,7 +122,7 @@ extension _WebFinanceSection on _WebShellState {
         const SizedBox(height: 18),
         LedgerSummaryStrip(
           focalLabel: 'PARTISIPASI PENGGUNA AKTIF',
-          focalValue: '$activeUsers / ${store.users.length} Akun',
+          focalValue: '$activeUsers / ${users.length} Akun',
           focalCaption: 'Akun pengelola, wali kelas & orang tua',
           metrics: [
             SummaryMetric(
@@ -94,12 +134,12 @@ extension _WebFinanceSection on _WebShellState {
             SummaryMetric(
               label: 'TOTAL MUTASI TERCATAT',
               value: '${store.mutations.length} Bukti',
-              caption: 'Bukti KM & KK Desember 2026',
+              caption: '$deposits setoran \u00b7 $withdrawals penarikan',
             ),
-            const SummaryMetric(
-              label: 'TINGKAT BACA EDARAN',
-              value: '91,6% Dibaca',
-              caption: '22 dari 24 akun wali',
+            SummaryMetric(
+              label: 'CATATAN BELUM DIBACA',
+              value: '${store.unreadNotesCount} dari ${store.notes.length}',
+              caption: 'Buku penghubung guru & wali',
               valueColor: SipenaColors.accent,
             ),
           ],
@@ -108,29 +148,29 @@ extension _WebFinanceSection on _WebShellState {
         LedgerCard(
           headerTitle: 'LAPORAN AKTIVITAS PENGGUNA PER PERAN',
           child: Column(
-            children: const [
-              ListTile(
-                title: Text('Pengelola Sekolah (1 Akun · 100% Aktif)'),
-                subtitle: Text(
-                  'Verifikasi mutasi kas & penerbitan surat edaran sekolah',
-                ),
-                trailing: StatusBadge(label: 'Aktif Penuh'),
+            children: [
+              _roleReportTile(
+                title: 'Pengelola Sekolah',
+                subtitle:
+                    'Verifikasi mutasi kas & penerbitan surat edaran sekolah',
+                total: admins.total,
+                pending: admins.pending,
               ),
-              Divider(),
-              ListTile(
-                title: Text('Wali Kelas / Guru (2 Akun · 100% Aktif)'),
-                subtitle: Text(
-                  'Pencatatan setoran mingguan & buku penghubung harian',
-                ),
-                trailing: StatusBadge(label: 'Aktif Penuh'),
+              const Divider(),
+              _roleReportTile(
+                title: 'Wali Kelas / Guru',
+                subtitle:
+                    'Pencatatan setoran mingguan & buku penghubung harian',
+                total: teachers.total,
+                pending: teachers.pending,
               ),
-              Divider(),
-              ListTile(
-                title: Text('Orang Tua / Wali Murid'),
-                subtitle: Text(
-                  'Pemantauan saldo tabungan anak & balasan buku penghubung',
-                ),
-                trailing: StatusBadge(label: '1 Menunggu', isWarning: true),
+              const Divider(),
+              _roleReportTile(
+                title: 'Orang Tua / Wali Murid',
+                subtitle:
+                    'Terhubung ${store.activeParentCount} dari ${store.students.length} siswa',
+                total: parents.total,
+                pending: parents.pending,
               ),
             ],
           ),
