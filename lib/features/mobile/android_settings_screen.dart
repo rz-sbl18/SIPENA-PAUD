@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 import '../../core/data/sipena_store.dart';
 import '../../core/theme/sipena_theme.dart';
 import '../../core/widgets/ledger_widgets.dart';
@@ -13,57 +14,180 @@ class AndroidSettingsScreen extends StatefulWidget {
 }
 
 class _AndroidSettingsScreenState extends State<AndroidSettingsScreen> {
-  bool _notifMutation = true;
-  bool _notifNotes = true;
-  bool _notifAnnouncements = true;
+  void _showChangePasswordDialog() {
+    if (!widget.store.isFirebaseBacked) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Ubah kata sandi hanya tersedia pada mode Firebase.'),
+        ),
+      );
+      return;
+    }
 
-  void _showChangePinDialog() {
+    final currentPasswordController = TextEditingController();
+    final newPasswordController = TextEditingController();
+    final confirmPasswordController = TextEditingController();
+    String? dialogError;
+    bool isSaving = false;
+
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: SipenaColors.surface,
-        title: Text('Ubah PIN Keamanan', style: SipenaTheme.headingStyle(17)),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              obscureText: true,
-              keyboardType: TextInputType.number,
-              maxLength: 6,
-              decoration: InputDecoration(
-                labelText: 'PIN Saat Ini',
-                counterText: '',
-              ),
-            ),
-            SizedBox(height: 12),
-            TextField(
-              obscureText: true,
-              keyboardType: TextInputType.number,
-              maxLength: 6,
-              decoration: InputDecoration(
-                labelText: 'PIN Baru (6 Angka)',
-                counterText: '',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          OutlinedButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('PIN keamanan berhasil diperbarui.')),
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          Future<void> submit() async {
+            final currentPassword = currentPasswordController.text;
+            final newPassword = newPasswordController.text;
+            final confirmPassword = confirmPasswordController.text;
+
+            if (currentPassword.isEmpty || newPassword.isEmpty) {
+              setDialogState(
+                () => dialogError = 'Kata sandi saat ini dan baru wajib diisi.',
               );
-            },
-            child: const Text('Simpan PIN'),
-          ),
-        ],
+              return;
+            }
+            if (newPassword.length < 8) {
+              setDialogState(
+                () => dialogError = 'Kata sandi baru minimal 8 karakter.',
+              );
+              return;
+            }
+            if (newPassword != confirmPassword) {
+              setDialogState(
+                () => dialogError = 'Konfirmasi kata sandi baru tidak cocok.',
+              );
+              return;
+            }
+
+            final user = FirebaseAuth.instance.currentUser;
+            final email = user?.email;
+            if (user == null || email == null || email.isEmpty) {
+              setDialogState(
+                () => dialogError = 'Sesi akun tidak ditemukan. Silakan login ulang.',
+              );
+              return;
+            }
+
+            setDialogState(() {
+              isSaving = true;
+              dialogError = null;
+            });
+
+            try {
+              final credential = EmailAuthProvider.credential(
+                email: email,
+                password: currentPassword,
+              );
+              await user.reauthenticateWithCredential(credential);
+              await user.updatePassword(newPassword);
+
+              if (!ctx.mounted) return;
+              Navigator.of(ctx).pop();
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Kata sandi berhasil diperbarui.'),
+                ),
+              );
+            } on FirebaseAuthException catch (e) {
+              if (!ctx.mounted) return;
+              setDialogState(() {
+                isSaving = false;
+                dialogError = switch (e.code) {
+                  'wrong-password' || 'invalid-credential' =>
+                    'Kata sandi saat ini salah.',
+                  'weak-password' =>
+                    'Kata sandi baru terlalu lemah (minimal 8 karakter).',
+                  'requires-recent-login' =>
+                    'Sesi terlalu lama. Silakan keluar lalu masuk kembali.',
+                  'too-many-requests' =>
+                    'Terlalu banyak percobaan. Coba beberapa saat lagi.',
+                  _ => 'Gagal memperbarui kata sandi (${e.code}).',
+                };
+              });
+            } catch (e) {
+              if (!ctx.mounted) return;
+              setDialogState(() {
+                isSaving = false;
+                dialogError = 'Terjadi kesalahan: $e';
+              });
+            }
+          }
+
+          return AlertDialog(
+            backgroundColor: SipenaColors.surface,
+            title: Text('Ubah Kata Sandi', style: SipenaTheme.headingStyle(17)),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: currentPasswordController,
+                    obscureText: true,
+                    enabled: !isSaving,
+                    decoration: const InputDecoration(
+                      labelText: 'Kata Sandi Saat Ini',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: newPasswordController,
+                    obscureText: true,
+                    enabled: !isSaving,
+                    decoration: const InputDecoration(
+                      labelText: 'Kata Sandi Baru (Min. 8 Karakter)',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: confirmPasswordController,
+                    obscureText: true,
+                    enabled: !isSaving,
+                    decoration: const InputDecoration(
+                      labelText: 'Ulangi Kata Sandi Baru',
+                    ),
+                  ),
+                  if (dialogError != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      dialogError!,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: SipenaColors.error,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              OutlinedButton(
+                onPressed: isSaving ? null : () => Navigator.of(ctx).pop(),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                onPressed: isSaving ? null : submit,
+                child: isSaving
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: SipenaColors.surface,
+                        ),
+                      )
+                    : const Text('Simpan'),
+              ),
+            ],
+          );
+        },
       ),
-    );
+    ).whenComplete(() {
+      currentPasswordController.dispose();
+      newPasswordController.dispose();
+      confirmPasswordController.dispose();
+    });
   }
 
   @override
@@ -77,9 +201,9 @@ class _AndroidSettingsScreenState extends State<AndroidSettingsScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Pengaturan & Keamanan PIN', style: SipenaTheme.headingStyle(16)),
+            Text('Pengaturan & Keamanan', style: SipenaTheme.headingStyle(16)),
             const Text(
-              'Kelola PIN akses 6 angka & notifikasi aplikasi',
+              'Kelola kata sandi akun & informasi lembaga',
               style: TextStyle(fontSize: 11, color: SipenaColors.muted),
             ),
           ],
@@ -89,7 +213,7 @@ class _AndroidSettingsScreenState extends State<AndroidSettingsScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           LedgerCard(
-            headerTitle: 'KEAMANAN PIN AKSES',
+            headerTitle: 'KEAMANAN AKUN',
             padding: const EdgeInsets.all(16),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -98,7 +222,7 @@ class _AndroidSettingsScreenState extends State<AndroidSettingsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'PIN Buku Akses (6 Angka)',
+                      'Kata Sandi Akun',
                       style: TextStyle(
                         fontSize: 12,
                         color: SipenaColors.textSecondary,
@@ -106,7 +230,7 @@ class _AndroidSettingsScreenState extends State<AndroidSettingsScreen> {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      'â€¢ â€¢ â€¢ â€¢ â€¢ â€¢  (Aktif)',
+                      '••••••••  (Aktif)',
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
@@ -115,53 +239,12 @@ class _AndroidSettingsScreenState extends State<AndroidSettingsScreen> {
                   ],
                 ),
                 FilledButton.tonal(
-                  onPressed: _showChangePinDialog,
+                  onPressed: _showChangePasswordDialog,
                   style: FilledButton.styleFrom(
                     backgroundColor: SipenaColors.primaryLight,
                     foregroundColor: SipenaColors.primary,
                   ),
-                  child: const Text('Ubah PIN'),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          LedgerCard(
-            headerTitle: 'PREFERENSI PEMBERITAHUAN',
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: Column(
-              children: [
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  activeTrackColor: SipenaColors.primary,
-                  title: const Text(
-                    'Notifikasi Setoran & Penarikan Kas',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-                  ),
-                  value: _notifMutation,
-                  onChanged: (v) => setState(() => _notifMutation = v),
-                ),
-                const Divider(),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  activeTrackColor: SipenaColors.primary,
-                  title: const Text(
-                    'Notifikasi Balasan Buku Penghubung',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-                  ),
-                  value: _notifNotes,
-                  onChanged: (v) => setState(() => _notifNotes = v),
-                ),
-                const Divider(),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  activeTrackColor: SipenaColors.primary,
-                  title: const Text(
-                    'Edaran & Pengumuman Sekolah',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-                  ),
-                  value: _notifAnnouncements,
-                  onChanged: (v) => setState(() => _notifAnnouncements = v),
+                  child: const Text('Ubah Sandi'),
                 ),
               ],
             ),

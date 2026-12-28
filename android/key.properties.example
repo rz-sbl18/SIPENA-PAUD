@@ -1,0 +1,5 @@
+# Path storeFile bersifat relatif terhadap folder android/ (rootProject)
+storePassword=GANTI_DENGAN_PASSWORD_KEYSTORE
+keyPassword=GANTI_DENGAN_PASSWORD_KEY
+keyAlias=upload
+storeFile=app/upload-keystore.jks

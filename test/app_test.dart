@@ -72,6 +72,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Registrasi Wali Murid'), findsOneWidget);
 
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Kata Sandi Baru'),
+        'Sandi1234',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Ulangi Kata Sandi Baru'),
+        'Sandi1234',
+      );
+
       await tester.ensureVisible(
         find.text('Aktifkan Akun Wali Murid'),
       );
