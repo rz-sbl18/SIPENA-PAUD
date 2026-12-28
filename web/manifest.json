@@ -1,11 +1,11 @@
 {
-    "name": "sipena_paud",
-    "short_name": "sipena_paud",
+    "name": "SIPENA PAUD",
+    "short_name": "SIPENA",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F2EFE9",
+    "theme_color": "#183A2F",
+    "description": "Aplikasi tabungan siswa dan buku penghubung guru dan orang tua POS PAUD Tunas Ceria.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

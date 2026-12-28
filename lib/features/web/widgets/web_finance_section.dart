@@ -15,6 +15,17 @@ extension _WebFinanceSection on _WebShellState {
             ),
             Row(
               children: [
+                TextButton(
+                  onPressed: mutations.isEmpty
+                      ? null
+                      : () => _openExportDialog(
+                            title: 'Ekspor Jurnal Mutasi Kas',
+                            build: (d) =>
+                                buildMutationsTable(mutations, delimiter: d),
+                          ),
+                  child: const Text('Ekspor'),
+                ),
+                const SizedBox(width: 10),
                 OutlinedButton(
                   onPressed: () => _openCashModal(isDeposit: false),
                   child: const Text('Catat Penarikan'),
