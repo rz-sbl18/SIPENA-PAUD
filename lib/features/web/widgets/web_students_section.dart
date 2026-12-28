@@ -308,6 +308,17 @@ extension _WebStudentsSection on _WebShellState {
             ),
             Row(
               children: [
+                TextButton(
+                  onPressed: filtered.isEmpty
+                      ? null
+                      : () => _openExportDialog(
+                            title: 'Ekspor Daftar Siswa',
+                            build: (d) =>
+                                buildStudentsTable(filtered, delimiter: d),
+                          ),
+                  child: const Text('Ekspor'),
+                ),
+                const SizedBox(width: 10),
                 if (_canAddStudent) ...[
                   OutlinedButton(
                     onPressed: _openAddStudentDialog,

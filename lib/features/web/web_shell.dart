@@ -1,5 +1,7 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../core/data/announcement_factory.dart';
+import '../../core/data/csv_export.dart';
 import '../../core/data/sipena_store.dart';
 import '../../core/theme/sipena_theme.dart';
 import '../../core/widgets/ledger_widgets.dart';
@@ -349,6 +351,90 @@ class _WebShellState extends State<WebShell> {
               ],
             );
           },
+        );
+      },
+    );
+  }
+
+  /// Menampilkan tabel ekspor dan menyalinnya ke papan klip. Unduh berkas
+  /// belum tersedia, jadi pengguna menempelkannya ke Excel atau Sheets
+  /// (versi tab) atau menyimpannya sebagai CSV (versi koma).
+  Future<void> _openExportDialog({
+    required String title,
+    required String Function(String delimiter) build,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final preview = build(csvTab);
+    final rowCount = '\n'.allMatches(preview).length;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        Future<void> copy(String text, String message) async {
+          await Clipboard.setData(ClipboardData(text: text));
+          if (ctx.mounted) Navigator.of(ctx).pop();
+          messenger.showSnackBar(SnackBar(content: Text(message)));
+        }
+
+        return AlertDialog(
+          backgroundColor: SipenaColors.surface,
+          title: Text(title, style: SipenaTheme.headingStyle(18)),
+          content: SizedBox(
+            width: 640,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '${rowCount + 1} baris termasuk judul kolom. Salin, lalu '
+                  'tempel (Ctrl+V) ke Excel atau Google Sheets. Unduh berkas '
+                  'belum tersedia.',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: SipenaColors.muted,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  constraints: const BoxConstraints(maxHeight: 300),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: SipenaColors.bg,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: SingleChildScrollView(
+                    child: SelectableText(
+                      preview,
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Tutup'),
+            ),
+            OutlinedButton(
+              onPressed: () => copy(
+                build(csvComma),
+                'Tersalin sebagai CSV (pemisah koma).',
+              ),
+              child: const Text('Salin sebagai CSV'),
+            ),
+            FilledButton(
+              onPressed: () => copy(
+                preview,
+                'Tersalin. Tempel di Excel atau Google Sheets.',
+              ),
+              child: const Text('Salin untuk Excel/Sheets'),
+            ),
+          ],
         );
       },
     );
