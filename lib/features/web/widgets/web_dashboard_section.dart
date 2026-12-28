@@ -178,7 +178,7 @@ extension _WebDashboardSection on _WebShellState {
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    if (store.notes[i].isUnread)
+                                    if (store.notes[i].isUnread && store.notes[i].fromParent)
                                       const StatusBadge(
                                         label: 'Balasan Baru',
                                         isWarning: true,

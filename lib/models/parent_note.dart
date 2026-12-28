@@ -23,6 +23,20 @@ class ParentNote {
   final bool isUnread;
   final DateTime? createdAt;
 
+  bool get fromParent => senderRole == 'Wali Murid';
+
+  ParentNote markRead() => ParentNote(
+        studentBookNo: studentBookNo,
+        studentName: studentName,
+        group: group,
+        sender: sender,
+        senderRole: senderRole,
+        timeLabel: timeLabel,
+        body: body,
+        isUnread: false,
+        createdAt: createdAt,
+      );
+
   factory ParentNote.fromMap(Map<String, dynamic> map) {
     final rawCreatedAt = map['createdAt'];
     DateTime? parsedDate;

@@ -213,6 +213,19 @@ test('wali menulis catatan hanya untuk anaknya', async () => {
   );
 });
 
+test('wali hanya boleh menandai catatan anaknya sudah dibaca', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.doc('notes/n1').set({ studentBookNo: '26-A01', body: 'Halo', isUnread: true });
+    await db.doc('notes/n2').set({ studentBookNo: '26-A02', body: 'Halo', isUnread: true });
+  });
+  const db = as('parentA');
+  await assertFails(db.doc('notes/n1').update({ body: 'diubah' }));
+  await assertFails(db.doc('notes/n2').update({ isUnread: false }));
+  await assertSucceeds(db.doc('notes/n1').update({ isUnread: false }));
+  await assertFails(db.doc('notes/n1').update({ isUnread: true }));
+});
+
 test('registrasi wali dengan kode benar berhasil', async () => {
   const db = as('newParent');
   await assertSucceeds(

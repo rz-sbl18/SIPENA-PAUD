@@ -376,6 +376,15 @@ extension _WebAdminCommSection on _WebShellState {
     );
   }
 
+  Future<void> _saveSettings(SchoolSettings next) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await widget.store.updateSchoolSettings(next);
+    } on StateError catch (err) {
+      messenger.showSnackBar(SnackBar(content: Text(err.message)));
+    }
+  }
+
   Widget _buildSettings() {
     final s = widget.store.settings;
     return Column(
@@ -445,7 +454,7 @@ extension _WebAdminCommSection on _WebShellState {
                         style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                       ),
                       value: s.allowParentSelfRegistration,
-                      onChanged: (v) => widget.store.updateSchoolSettings(
+                      onChanged: (v) => _saveSettings(
                         s.copyWith(allowParentSelfRegistration: v),
                       ),
                     ),
@@ -458,7 +467,7 @@ extension _WebAdminCommSection on _WebShellState {
                         style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                       ),
                       value: s.notifyOnMutation,
-                      onChanged: (v) => widget.store.updateSchoolSettings(
+                      onChanged: (v) => _saveSettings(
                         s.copyWith(notifyOnMutation: v),
                       ),
                     ),
