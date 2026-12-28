@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'core/data/role_routing.dart';
 import 'core/data/sipena_store.dart';
 import 'core/theme/sipena_theme.dart';
 import 'features/auth/login_screen.dart';
@@ -89,32 +90,24 @@ class _ResponsiveRootState extends State<_ResponsiveRoot> {
                     onOpenWebDesk: null,
                   );
                 case AuthSessionStatus.authenticated:
-                  final role = widget.store.currentUserProfile?.role;
-                  if (role == UserRole.parent) {
-                    return ParentShell(
-                      store: widget.store,
-                      onLogout: () async {
-                        await widget.store.signOut();
-                        if (mounted) setState(() => _mode = _AppMode.auto);
-                      },
-                    );
+                  Future<void> logout() async {
+                    await widget.store.signOut();
+                    if (mounted) setState(() => _mode = _AppMode.auto);
                   }
-                  if (isWide) {
-                    return WebShell(
-                      store: widget.store,
-                      onLogoutToMobile: () async {
-                        await widget.store.signOut();
-                        if (mounted) setState(() => _mode = _AppMode.auto);
-                      },
-                    );
-                  }
-                  return GuruShell(
-                    store: widget.store,
-                    onLogout: () async {
-                      await widget.store.signOut();
-                      if (mounted) setState(() => _mode = _AppMode.auto);
-                    },
-                  );
+
+                  return switch (homeShellFor(
+                    role: widget.store.currentUserProfile?.role,
+                    isWide: isWide,
+                  )) {
+                    HomeShell.parent =>
+                      ParentShell(store: widget.store, onLogout: logout),
+                    HomeShell.web => WebShell(
+                        store: widget.store,
+                        onLogoutToMobile: logout,
+                      ),
+                    HomeShell.guruMobile =>
+                      GuruShell(store: widget.store, onLogout: logout),
+                  };
               }
             }
 

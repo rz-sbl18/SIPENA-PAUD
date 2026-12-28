@@ -39,7 +39,9 @@ class WebShell extends StatefulWidget {
 
 class _WebShellState extends State<WebShell> {
   WebSection _section = WebSection.dashboard;
-  bool _isGuruRole = false;
+  // Hanya dipakai pada mode demo (tanpa Firebase). Pada mode Firebase peran
+  // selalu berasal dari profil pengguna yang sedang masuk.
+  bool _demoGuruRole = false;
   String _selectedStudentBook = '';
   int _detailTabIndex = 0;
   String _searchQuery = '';
@@ -52,6 +54,31 @@ class _WebShellState extends State<WebShell> {
   }
 
   void _updateState(VoidCallback fn) => setState(fn);
+
+  /// Pada mode Firebase, semua yang bukan admin diperlakukan sebagai guru
+  /// (hak paling kecil), termasuk bila profil belum termuat.
+  bool get _isGuruRole => widget.store.isFirebaseBacked
+      ? widget.store.currentUserProfile?.role != UserRole.admin
+      : _demoGuruRole;
+
+  /// Nama pengguna yang sedang masuk, dipakai sebagai pencatat dan penulis.
+  String get _actorName {
+    final name = widget.store.currentUserProfile?.name.trim() ?? '';
+    if (name.isNotEmpty) return name;
+    return _isGuruRole ? 'Ibu Neni' : 'Ibu Dewi';
+  }
+
+  String get _actorRoleLabel {
+    final label = widget.store.currentUserProfile?.roleLabel.trim() ?? '';
+    if (label.isNotEmpty) return label;
+    return _isGuruRole ? 'Wali Kelas' : 'Pengelola';
+  }
+
+  /// Akun Pengguna dan Pengaturan Sekolah hanya untuk admin.
+  bool _canOpenSection(WebSection section) => switch (section) {
+        WebSection.users || WebSection.settings => !_isGuruRole,
+        _ => true,
+      };
 
   String get _breadcrumb {
     final prefix = _isGuruRole ? 'Tunas Ceria / Wali Kelas B' : 'Tunas Ceria';
@@ -85,7 +112,7 @@ class _WebShellState extends State<WebShell> {
           ? 'Setoran tabungan mingguan Kelompok B'
           : 'Pembelian perlengkapan buku gambar A3',
     );
-    final recorder = _isGuruRole ? 'Ibu Neni' : 'Ibu Dewi';
+    final recorder = _actorName;
 
     await showDialog<void>(
       context: context,
@@ -357,7 +384,8 @@ class _WebShellState extends State<WebShell> {
   }
 
   Widget _buildCurrentSection() {
-    return switch (_section) {
+    final section = _canOpenSection(_section) ? _section : WebSection.dashboard;
+    return switch (section) {
       WebSection.dashboard => _buildDashboard(),
       WebSection.students => _buildStudents(),
       WebSection.studentDetail => _buildStudentDetail(),
