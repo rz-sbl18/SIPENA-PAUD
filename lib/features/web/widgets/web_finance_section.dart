@@ -1,4 +1,4 @@
-﻿part of '../web_shell.dart';
+part of '../web_shell.dart';
 
 extension _WebFinanceSection on _WebShellState {
   Widget _buildTransactions() {
@@ -20,8 +20,13 @@ extension _WebFinanceSection on _WebShellState {
                       ? null
                       : () => _openExportDialog(
                             title: 'Ekspor Jurnal Mutasi Kas',
-                            build: (d) =>
-                                buildMutationsTable(mutations, delimiter: d),
+                            fileBase: 'jurnal-kas',
+                            build: (d, {excelHint = false}) =>
+                                buildMutationsTable(
+                              mutations,
+                              delimiter: d,
+                              excelHint: excelHint,
+                            ),
                           ),
                   child: const Text('Ekspor'),
                 ),

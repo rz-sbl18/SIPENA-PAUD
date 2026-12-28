@@ -1,4 +1,4 @@
-﻿part of '../web_shell.dart';
+part of '../web_shell.dart';
 
 extension _WebStudentsSection on _WebShellState {
   /// Hanya pengelola (admin) yang boleh menerbitkan buku siswa baru,
@@ -313,8 +313,13 @@ extension _WebStudentsSection on _WebShellState {
                       ? null
                       : () => _openExportDialog(
                             title: 'Ekspor Daftar Siswa',
-                            build: (d) =>
-                                buildStudentsTable(filtered, delimiter: d),
+                            fileBase: 'daftar-siswa',
+                            build: (d, {excelHint = false}) =>
+                                buildStudentsTable(
+                              filtered,
+                              delimiter: d,
+                              excelHint: excelHint,
+                            ),
                           ),
                   child: const Text('Ekspor'),
                 ),
