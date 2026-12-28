@@ -598,15 +598,12 @@ class FirebaseSipenaRepository implements SipenaRepository {
     required String email,
     required String password,
   }) async {
-    _authStatus = AuthSessionStatus.loading;
-    _authError = null;
-    _notify();
-
     try {
       final credential = await _auth.signInWithEmailAndPassword(
         email: email.trim(),
         password: password,
       );
+      _authError = null;
       final uid = credential.user?.uid;
       if (uid == null) {
         await _auth.signOut();
