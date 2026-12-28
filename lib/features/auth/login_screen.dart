@@ -52,7 +52,7 @@ class _LoginScreenState extends State<LoginScreen> {
       await widget.store.signInWithEmail(email: email, password: password);
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
-      setState(() => _errorText = e.message ?? _mapAuthError(e.code));
+      setState(() => _errorText = _mapAuthError(e.code, fallbackMessage: e.message));
     } on StateError catch (e) {
       if (!mounted) return;
       setState(() => _errorText = e.message);
@@ -66,7 +66,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  String _mapAuthError(String code) {
+  String _mapAuthError(String code, {String? fallbackMessage}) {
     return switch (code) {
       'user-not-found' || 'invalid-credential' =>
         'Email atau kata sandi tidak sesuai.',
@@ -74,7 +74,7 @@ class _LoginScreenState extends State<LoginScreen> {
       'invalid-email' => 'Format email tidak valid.',
       'user-disabled' => 'Akun ini telah dinonaktifkan.',
       'too-many-requests' => 'Terlalu banyak percobaan. Coba lagi nanti.',
-      _ => 'Autentikasi gagal ($code).',
+      _ => fallbackMessage ?? 'Autentikasi gagal ($code).',
     };
   }
 
@@ -155,7 +155,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     enabled: !_isLoading,
                     decoration: const InputDecoration(
                       fillColor: SipenaColors.bg,
-                      hintText: 'Minimal 6 karakter',
+                      hintText: 'Masukkan kata sandi',
                     ),
                   ),
                   if (_errorText != null || widget.store.authError != null) ...[
