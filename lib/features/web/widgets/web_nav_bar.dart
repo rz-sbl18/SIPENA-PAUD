@@ -157,7 +157,7 @@ extension _WebNavBar on _WebShellState {
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                 ),
                 Text(
-                  'Identitas PAUD, tahun ajaran & kebijakan PIN',
+                  'Identitas PAUD, tahun ajaran & kebijakan akun',
                   style: TextStyle(fontSize: 11, color: SipenaColors.muted),
                 ),
               ],
