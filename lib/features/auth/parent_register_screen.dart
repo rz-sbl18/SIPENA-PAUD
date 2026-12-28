@@ -23,8 +23,8 @@ class _ParentRegisterScreenState extends State<ParentRegisterScreen> {
   final _codeController = TextEditingController(text: 'TC-8841');
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController(text: '0813-2209-4418');
-  final _pinController = TextEditingController(text: '240815');
-  final _pinConfirmController = TextEditingController(text: '240815');
+  final _pinController = TextEditingController();
+  final _pinConfirmController = TextEditingController();
 
   StudentBook? _activatedStudent;
   String? _errorText;
@@ -56,15 +56,15 @@ class _ParentRegisterScreenState extends State<ParentRegisterScreen> {
   Future<void> _submit() async {
     final password = _pinController.text.trim();
     if (password != _pinConfirmController.text.trim()) {
-      setState(() => _errorText = 'Konfirmasi kata sandi/PIN harus sama persis.');
+      setState(() => _errorText = 'Konfirmasi kata sandi harus sama persis.');
       return;
     }
 
     if (widget.store.isFirebaseBacked) {
       final email = _emailController.text.trim();
-      if (email.isEmpty || password.length < 6) {
+      if (email.isEmpty || password.length < 8) {
         setState(() => _errorText =
-            'Email wajib diisi dan kata sandi minimal 6 karakter.');
+            'Email wajib diisi dan kata sandi minimal 8 karakter.');
         return;
       }
 
@@ -92,7 +92,7 @@ class _ParentRegisterScreenState extends State<ParentRegisterScreen> {
           _errorText = switch (e.code) {
             'email-already-in-use' => 'Email ini sudah terdaftar.',
             'invalid-email' => 'Format email tidak valid.',
-            'weak-password' => 'Kata sandi terlalu lemah (minimal 6 karakter).',
+            'weak-password' => 'Kata sandi terlalu lemah (minimal 8 karakter).',
             _ => 'Pendaftaran gagal (${e.code}).',
           };
         });
@@ -110,12 +110,18 @@ class _ParentRegisterScreenState extends State<ParentRegisterScreen> {
       return;
     }
 
+    if (password.length < 8) {
+      setState(() => _errorText = 'Kata sandi minimal 8 karakter.');
+      return;
+    }
+
     try {
       final student = widget.store.activateParentAccount(
         bookNo: _bookController.text,
         activationCode: _codeController.text,
         phone: _phoneController.text,
-        pin: _pinController.text,
+        // Placeholder kompatibilitas kontrak repository lama (non-Firebase).
+        pin: '123456',
       );
       setState(() {
         _errorText = null;
@@ -342,7 +348,7 @@ class _ParentRegisterScreenState extends State<ParentRegisterScreen> {
                 ),
                 const SizedBox(height: 14),
                 LedgerCard(
-                  headerTitle: '2. KONTAK WALI & PIN KEAMANAN',
+                  headerTitle: '2. KONTAK WALI & KATA SANDI',
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     children: [
@@ -358,24 +364,18 @@ class _ParentRegisterScreenState extends State<ParentRegisterScreen> {
                       TextField(
                         controller: _pinController,
                         obscureText: true,
-                        keyboardType: TextInputType.number,
-                        maxLength: 6,
                         decoration: const InputDecoration(
-                          labelText: 'Buat PIN Akses Baru (6 Angka)',
+                          labelText: 'Buat Kata Sandi Baru (Min. 8 Karakter)',
                           fillColor: SipenaColors.bg,
-                          counterText: '',
                         ),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: _pinConfirmController,
                         obscureText: true,
-                        keyboardType: TextInputType.number,
-                        maxLength: 6,
                         decoration: const InputDecoration(
-                          labelText: 'Ulangi PIN Akses Baru (6 Angka)',
+                          labelText: 'Ulangi Kata Sandi Baru',
                           fillColor: SipenaColors.bg,
-                          counterText: '',
                         ),
                       ),
                     ],
@@ -409,7 +409,7 @@ class _ParentRegisterScreenState extends State<ParentRegisterScreen> {
                 const SizedBox(height: 8),
                 TextButton(
                   onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
-                  child: const Text('Sudah memiliki PIN aktif? Masuk ke Akun'),
+                  child: const Text('Sudah memiliki akun aktif? Masuk ke Akun'),
                 ),
                 const SizedBox(height: 4),
                 const Text(
