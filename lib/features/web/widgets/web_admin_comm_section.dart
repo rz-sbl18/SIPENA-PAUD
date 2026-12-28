@@ -73,8 +73,8 @@ extension _WebAdminCommSection on _WebShellState {
                       if (text.isEmpty || widget.store.students.isEmpty) return;
                       widget.store.sendParentReply(
                         studentBookNo: widget.store.students.first.bookNo,
-                        sender: _isGuruRole ? 'Ibu Neni Suryani' : 'Ibu Dewi',
-                        senderRole: _isGuruRole ? 'Wali Kelas' : 'Pengelola',
+                        sender: _actorName,
+                        senderRole: _actorRoleLabel,
                         body: text,
                       );
                       _replyController.clear();
@@ -97,10 +97,7 @@ extension _WebAdminCommSection on _WebShellState {
     var saving = false;
     String? errorText;
 
-    final profile = widget.store.currentUserProfile;
-    final author = (profile != null && profile.name.trim().isNotEmpty)
-        ? profile.name.trim()
-        : (_isGuruRole ? 'Ibu Neni' : 'Ibu Dewi');
+    final author = _actorName;
 
     final published = await showDialog<bool>(
       context: context,

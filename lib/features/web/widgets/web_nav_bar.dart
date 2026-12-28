@@ -254,15 +254,16 @@ extension _WebNavBar on _WebShellState {
               const SizedBox(width: 10),
               PopupMenuButton<String>(
                 color: SipenaColors.surface,
-                tooltip: 'Ganti Peran Meja Kerja',
+                tooltip: widget.store.isFirebaseBacked
+                    ? 'Akun yang sedang masuk'
+                    : 'Ganti Peran Meja Kerja',
                 onSelected: (choice) {
                   if (choice == 'admin') {
-                    _updateState(() => _isGuruRole = false);
+                    _updateState(() => _demoGuruRole = false);
                   } else if (choice == 'guru') {
                     _updateState(() {
-                      _isGuruRole = true;
-                      if (_section == WebSection.users ||
-                          _section == WebSection.settings) {
+                      _demoGuruRole = true;
+                      if (!_canOpenSection(_section)) {
                         _section = WebSection.dashboard;
                       }
                     });
@@ -270,25 +271,35 @@ extension _WebNavBar on _WebShellState {
                     widget.onLogoutToMobile();
                   }
                 },
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'admin',
-                    child: Text(
-                    widget.store.currentUserProfile != null
-                        ? '${widget.store.currentUserProfile!.name} · ${widget.store.currentUserProfile!.roleLabel}'
-                        : 'Ibu Dewi · Pengelola Kas (Admin)',
-                  ),
-                  ),
-                  const PopupMenuItem(
-                    value: 'guru',
-                    child: Text('Ibu Neni · Wali Kelas Kelompok B'),
-                  ),
-                  const PopupMenuDivider(),
-                  const PopupMenuItem(
-                    value: 'mobile',
-                    child: Text('Pratinjau Layar Masuk Mobile'),
-                  ),
-                ],
+                itemBuilder: (_) => widget.store.isFirebaseBacked
+                    // Mode Firebase: peran berasal dari akun, tidak bisa diganti.
+                    ? [
+                        PopupMenuItem(
+                          enabled: false,
+                          child: Text('$_actorName · $_actorRoleLabel'),
+                        ),
+                        const PopupMenuDivider(),
+                        const PopupMenuItem(
+                          value: 'mobile',
+                          child: Text('Keluar'),
+                        ),
+                      ]
+                    // Mode demo: pengganti peran untuk prototipe.
+                    : [
+                        const PopupMenuItem(
+                          value: 'admin',
+                          child: Text('Ibu Dewi · Pengelola Kas (Admin)'),
+                        ),
+                        const PopupMenuItem(
+                          value: 'guru',
+                          child: Text('Ibu Neni · Wali Kelas Kelompok B'),
+                        ),
+                        const PopupMenuDivider(),
+                        const PopupMenuItem(
+                          value: 'mobile',
+                          child: Text('Pratinjau Layar Masuk Mobile'),
+                        ),
+                      ],
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -302,11 +313,11 @@ extension _WebNavBar on _WebShellState {
                   child: Row(
                     children: [
                       Text(
-                        _isGuruRole
-                            ? 'Ibu Neni · Wali Kelas B'
-                            : (widget.store.currentUserProfile != null
-                            ? '${widget.store.currentUserProfile!.name} · ${widget.store.currentUserProfile!.roleLabel}'
-                            : 'Ibu Dewi · Pengelola'),
+                        widget.store.isFirebaseBacked
+                            ? '$_actorName · $_actorRoleLabel'
+                            : (_isGuruRole
+                                ? 'Ibu Neni · Wali Kelas B'
+                                : 'Ibu Dewi · Pengelola'),
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
