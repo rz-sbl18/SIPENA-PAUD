@@ -56,12 +56,38 @@ extension _WebAdminCommSection on _WebShellState {
               const SizedBox(height: 8),
               Row(
                 children: [
+                  if (widget.store.students.isNotEmpty) ...[
+                    SizedBox(
+                      width: 260,
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          isExpanded: true,
+                          value: _replyTargetBookNo,
+                          items: [
+                            for (final s in widget.store.students)
+                              DropdownMenuItem(
+                                value: s.bookNo,
+                                child: Text(
+                                  '${s.name} · ${s.bookNo}',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
+                          onChanged: (v) {
+                            if (v != null) {
+                              _updateState(() => _replyBookNo = v);
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
                   Expanded(
                     child: TextField(
                       controller: _replyController,
                       decoration: const InputDecoration(
-                        hintText:
-                            'Tulis balasan resmi sekolah untuk Aisyah Putri...',
+                        hintText: 'Tulis balasan resmi sekolah...',
                         fillColor: SipenaColors.bg,
                       ),
                     ),
@@ -70,9 +96,10 @@ extension _WebAdminCommSection on _WebShellState {
                   FilledButton(
                     onPressed: () {
                       final text = _replyController.text.trim();
-                      if (text.isEmpty || widget.store.students.isEmpty) return;
+                      final target = _replyTargetBookNo;
+                      if (text.isEmpty || target.isEmpty) return;
                       widget.store.sendParentReply(
-                        studentBookNo: widget.store.students.first.bookNo,
+                        studentBookNo: target,
                         sender: _actorName,
                         senderRole: _actorRoleLabel,
                         body: text,
