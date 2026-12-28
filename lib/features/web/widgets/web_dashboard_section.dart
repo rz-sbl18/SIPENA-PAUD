@@ -79,7 +79,7 @@ extension _WebDashboardSection on _WebShellState {
               label: 'WALI TERHUBUNG',
               value: '${store.activeParentCount} / ${store.students.length} Wali',
               caption:
-                  '${store.students.length - store.activeParentCount} wali menunggu aktivasi PIN',
+                  '${store.students.length - store.activeParentCount} wali menunggu aktivasi',
             ),
           ],
         ),

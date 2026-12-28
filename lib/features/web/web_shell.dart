@@ -312,7 +312,10 @@ class _WebShellState extends State<WebShell> {
                     ),
                     const SizedBox(height: 10),
                     const Text(
-                      'Guru menerima PIN awal 6 angka dari pengelola, lalu wajib menggantinya saat masuk pertama kali.',
+                      'Langkah ini baru mencatat data guru. Agar guru bisa masuk, '
+                      'pengelola juga membuat akun email dan kata sandi guru di '
+                      'Firebase Authentication. Guru lalu mengganti kata sandi '
+                      'itu sendiri setelah masuk.',
                       style: TextStyle(fontSize: 11.5, color: SipenaColors.muted),
                     ),
                     if (errorText != null) ...[
