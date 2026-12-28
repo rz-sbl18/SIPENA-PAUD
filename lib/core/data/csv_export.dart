@@ -6,6 +6,9 @@ import '../../models/student_book.dart';
 const csvComma = ',';
 const csvTab = '\t';
 
+/// Pemisah yang dipakai Excel dengan pengaturan regional Indonesia.
+const csvSemicolon = ';';
+
 final _safeSignedNumber = RegExp(r'^[+-][0-9 ()\-.]*$');
 
 /// Mengubah satu nilai menjadi sel tabel yang aman.
@@ -39,9 +42,13 @@ String _row(List<String> cells, String delimiter) =>
     cells.map((c) => csvCell(c, delimiter: delimiter)).join(delimiter);
 
 /// Jurnal mutasi kas. Urutan baris mengikuti [items].
+///
+/// Bila [excelHint] true, baris pertama berisi `sep=<pemisah>` agar Excel
+/// memecah kolom menurut pemisah itu, apa pun pengaturan regional komputernya.
 String buildMutationsTable(
   Iterable<CashMutation> items, {
   String delimiter = csvComma,
+  bool excelHint = false,
 }) {
   final lines = <String>[
     _row(
@@ -78,6 +85,7 @@ String buildMutationsTable(
         delimiter,
       ),
   ];
+  if (excelHint) lines.insert(0, 'sep=$delimiter');
   return lines.join('\r\n');
 }
 
@@ -86,6 +94,7 @@ String buildMutationsTable(
 String buildStudentsTable(
   Iterable<StudentBook> items, {
   String delimiter = csvComma,
+  bool excelHint = false,
 }) {
   final lines = <String>[
     _row(
@@ -122,5 +131,6 @@ String buildStudentsTable(
         delimiter,
       ),
   ];
+  if (excelHint) lines.insert(0, 'sep=$delimiter');
   return lines.join('\r\n');
 }

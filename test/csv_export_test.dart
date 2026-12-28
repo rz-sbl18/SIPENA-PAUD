@@ -122,4 +122,42 @@ void main() {
       );
     });
   });
+
+  group('rapi di Excel', () {
+    test('petunjuk sep= ditaruh di baris pertama dan pemisah titik koma', () {
+      final csv = buildMutationsTable(
+        [_mutation()],
+        delimiter: csvSemicolon,
+        excelHint: true,
+      );
+      final lines = csv.split('\r\n');
+      expect(lines[0], 'sep=;');
+      expect(lines[1].split(';'), hasLength(11));
+      expect(lines[2].split(';'), hasLength(11));
+    });
+
+    test('uraian bertitik koma dibungkus tanda kutip saat pemisah titik koma',
+        () {
+      final csv = buildMutationsTable(
+        [_mutation(description: 'Beli buku; pensil')],
+        delimiter: csvSemicolon,
+      );
+      expect(csv, contains('"Beli buku; pensil"'));
+    });
+
+    test('tanpa petunjuk, baris pertama adalah judul kolom', () {
+      final csv = buildStudentsTable([_student()]);
+      expect(csv.startsWith('No Buku,'), isTrue);
+      expect(csv.contains('sep='), isFalse);
+    });
+
+    test('petunjuk sep= juga ada pada tabel siswa', () {
+      final csv = buildStudentsTable(
+        [_student()],
+        delimiter: csvSemicolon,
+        excelHint: true,
+      );
+      expect(csv.startsWith('sep=;\r\nNo Buku;'), isTrue);
+    });
+  });
 }

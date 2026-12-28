@@ -1,7 +1,8 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/data/announcement_factory.dart';
 import '../../core/data/csv_export.dart';
+import '../../core/data/file_download.dart';
 import '../../core/data/sipena_store.dart';
 import '../../core/theme/sipena_theme.dart';
 import '../../core/widgets/ledger_widgets.dart';
@@ -359,24 +360,50 @@ class _WebShellState extends State<WebShell> {
     );
   }
 
-  /// Menampilkan tabel ekspor dan menyalinnya ke papan klip. Unduh berkas
-  /// belum tersedia, jadi pengguna menempelkannya ke Excel atau Sheets
-  /// (versi tab) atau menyimpannya sebagai CSV (versi koma).
+  String _fileDateStamp() {
+    final now = toWib(DateTime.now());
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${now.year}${two(now.month)}${two(now.day)}';
+  }
+
+  /// Menampilkan tabel ekspor. Pengguna bisa mengunduhnya sebagai berkas CSV
+  /// (versi untuk Excel atau versi koma standar) atau menyalinnya untuk
+  /// ditempel ke Excel atau Google Sheets.
   Future<void> _openExportDialog({
     required String title,
-    required String Function(String delimiter) build,
+    required String fileBase,
+    required String Function(String delimiter, {bool excelHint}) build,
   }) async {
     final messenger = ScaffoldMessenger.of(context);
-    final preview = build(csvTab);
+    final preview = build(csvTab, excelHint: false);
     final rowCount = '\n'.allMatches(preview).length;
+    final filename = '$fileBase-${_fileDateStamp()}.csv';
 
     await showDialog<void>(
       context: context,
       builder: (ctx) {
-        Future<void> copy(String text, String message) async {
-          await Clipboard.setData(ClipboardData(text: text));
+        void finish(String message) {
           if (ctx.mounted) Navigator.of(ctx).pop();
           messenger.showSnackBar(SnackBar(content: Text(message)));
+        }
+
+        Future<void> copy() async {
+          await Clipboard.setData(ClipboardData(text: preview));
+          finish('Tersalin. Tempel di Excel atau Google Sheets.');
+        }
+
+        Future<void> download({required bool forExcel}) async {
+          final ok = await downloadTextFile(
+            filename: filename,
+            content: forExcel
+                ? build(csvSemicolon, excelHint: true)
+                : build(csvComma, excelHint: false),
+          );
+          finish(
+            ok
+                ? 'Berkas $filename diunduh.'
+                : 'Unduh berkas hanya tersedia di versi web. Gunakan Salin.',
+          );
         }
 
         return AlertDialog(
@@ -389,9 +416,10 @@ class _WebShellState extends State<WebShell> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  '${rowCount + 1} baris termasuk judul kolom. Salin, lalu '
-                  'tempel (Ctrl+V) ke Excel atau Google Sheets. Unduh berkas '
-                  'belum tersedia.',
+                  '${rowCount + 1} baris termasuk judul kolom. '
+                  '"Unduh untuk Excel" memakai pemisah titik koma dan terbaca '
+                  'rapi di Excel. "Unduh CSV" memakai koma, cocok untuk '
+                  'Google Sheets dan aplikasi lain.',
                   style: const TextStyle(
                     fontSize: 12,
                     color: SipenaColors.muted,
@@ -423,19 +451,14 @@ class _WebShellState extends State<WebShell> {
               onPressed: () => Navigator.of(ctx).pop(),
               child: const Text('Tutup'),
             ),
+            TextButton(onPressed: copy, child: const Text('Salin')),
             OutlinedButton(
-              onPressed: () => copy(
-                build(csvComma),
-                'Tersalin sebagai CSV (pemisah koma).',
-              ),
-              child: const Text('Salin sebagai CSV'),
+              onPressed: () => download(forExcel: false),
+              child: const Text('Unduh CSV'),
             ),
             FilledButton(
-              onPressed: () => copy(
-                preview,
-                'Tersalin. Tempel di Excel atau Google Sheets.',
-              ),
-              child: const Text('Salin untuk Excel/Sheets'),
+              onPressed: () => download(forExcel: true),
+              child: const Text('Unduh untuk Excel'),
             ),
           ],
         );
