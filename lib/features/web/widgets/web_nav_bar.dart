@@ -230,7 +230,7 @@ extension _WebNavBar on _WebShellState {
   Widget _buildSubTopbar() {
     return Container(
       height: 54,
-      padding: const EdgeInsets.symmetric(horizontal: 32),
+      padding: const EdgeInsets.symmetric(horizontal: 24),
       decoration: const BoxDecoration(
         color: SipenaColors.surfaceFrosted,
         border: Border(bottom: BorderSide(color: SipenaColors.border)),
@@ -238,33 +238,44 @@ extension _WebNavBar on _WebShellState {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            _breadcrumb,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: SipenaColors.textSecondary,
+          Expanded(
+            child: Text(
+              _breadcrumb,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: SipenaColors.textSecondary,
+              ),
             ),
           ),
-          Row(
-            children: [
-              SizedBox(
-                width: 240,
-                height: 34,
-                child: TextField(
-                  onChanged: (v) => _updateState(() => _searchQuery = v),
-                  style: const TextStyle(fontSize: 12),
-                  decoration: const InputDecoration(
-                    hintText: 'Cari siswa atau nomor buku...',
-                    fillColor: SipenaColors.bg,
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
+          const SizedBox(width: 12),
+          Flexible(
+            flex: 0,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 220),
+                  child: SizedBox(
+                    width: 200,
+                    height: 34,
+                    child: TextField(
+                      onChanged: (v) => _updateState(() => _searchQuery = v),
+                      style: const TextStyle(fontSize: 12),
+                      decoration: const InputDecoration(
+                        hintText: 'Cari siswa atau nomor buku...',
+                        fillColor: SipenaColors.bg,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        prefixIcon: Icon(Icons.search, size: 16),
+                      ),
                     ),
-                    prefixIcon: Icon(Icons.search, size: 16),
                   ),
                 ),
-              ),
               const SizedBox(width: 10),
               PopupMenuButton<String>(
                 color: SipenaColors.surface,
@@ -343,7 +354,8 @@ extension _WebNavBar on _WebShellState {
                   ),
                 ),
               ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
