@@ -48,11 +48,18 @@ abstract class SipenaRepository {
     required String pin,
   });
 
-  void addTeacherAccount({
+  /// Membuat akun login guru beserta profilnya. Guru menerima email untuk
+  /// membuat kata sandi. Gagal: [ArgumentError] atau [StateError].
+  Future<void> addTeacherAccount({
     required String name,
     required String groupName,
     required String phone,
+    required String email,
   });
+
+  /// Mencabut akses guru dengan menghapus profilnya. Akun di Authentication
+  /// tetap ada dan hanya bisa dihapus lewat konsol Firebase.
+  Future<void> removeTeacherAccount(String uid);
 
   /// Menerbitkan buku tabungan siswa baru. Nomor buku dan kode aktivasi
   /// dibuat otomatis, saldo awal 0.
@@ -547,13 +554,17 @@ class InMemorySipenaRepository implements SipenaRepository {
   }
 
   @override
-  void addTeacherAccount({
+  Future<void> addTeacherAccount({
     required String name,
     required String groupName,
     required String phone,
-  }) {
+    required String email,
+  }) async {
     if (name.trim().isEmpty || phone.trim().isEmpty) {
       throw ArgumentError('Nama lengkap dan nomor telepon guru wajib diisi.');
+    }
+    if (!email.contains('@')) {
+      throw ArgumentError('Email guru tidak valid.');
     }
     _users.insert(
       1,
@@ -562,10 +573,16 @@ class InMemorySipenaRepository implements SipenaRepository {
         roleLabel: 'Guru · Wali Kelas $groupName',
         role: UserRole.teacher,
         phone: phone.trim(),
-        statusLabel: 'Menunggu masuk pertama',
-        isPending: true,
+        statusLabel: 'Aktif',
+        isPending: false,
+        uid: 'guru-${_users.length}',
       ),
     );
+  }
+
+  @override
+  Future<void> removeTeacherAccount(String uid) async {
+    _users.removeWhere((u) => u.uid == uid && u.role == UserRole.teacher);
   }
 
   @override

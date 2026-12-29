@@ -8,6 +8,7 @@ class AppUser {
     required this.phone,
     required this.statusLabel,
     required this.isPending,
+    this.uid = '',
   });
 
   final String name;
@@ -16,6 +17,8 @@ class AppUser {
   final String phone;
   final String statusLabel;
   final bool isPending;
+  // ID dokumen `users`; kosong untuk data contoh.
+  final String uid;
 
   AppUser copyWith({String? statusLabel, bool? isPending, String? phone}) {
     return AppUser(
@@ -25,10 +28,11 @@ class AppUser {
       phone: phone ?? this.phone,
       statusLabel: statusLabel ?? this.statusLabel,
       isPending: isPending ?? this.isPending,
+      uid: uid,
     );
   }
 
-  factory AppUser.fromMap(Map<String, dynamic> map) {
+  factory AppUser.fromMap(Map<String, dynamic> map, {String uid = ''}) {
     final roleName = (map['role'] ?? 'parent') as String;
     final parsedRole = UserRole.values.firstWhere(
       (r) => r.name == roleName,
@@ -41,6 +45,7 @@ class AppUser {
       phone: (map['phone'] ?? '') as String,
       statusLabel: (map['statusLabel'] ?? '') as String,
       isPending: (map['isPending'] ?? false) as bool,
+      uid: uid,
     );
   }
 

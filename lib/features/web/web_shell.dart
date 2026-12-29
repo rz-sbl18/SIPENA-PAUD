@@ -271,12 +271,14 @@ class _WebShellState extends State<WebShell> {
   Future<void> _openAddTeacherDialog() async {
     final nameCtrl = TextEditingController();
     final phoneCtrl = TextEditingController();
+    final emailCtrl = TextEditingController();
     var groupName = 'Kelompok A';
 
     await showDialog<void>(
       context: context,
       builder: (ctx) {
         String? errorText;
+        var saving = false;
         return StatefulBuilder(
           builder: (ctx, setModalState) {
             return AlertDialog(
@@ -317,6 +319,15 @@ class _WebShellState extends State<WebShell> {
                     ),
                     const SizedBox(height: 12),
                     TextField(
+                      controller: emailCtrl,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: const InputDecoration(
+                        labelText: 'Email Guru',
+                        hintText: 'nama@contoh.com',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
                       controller: phoneCtrl,
                       keyboardType: TextInputType.phone,
                       decoration: const InputDecoration(
@@ -326,10 +337,8 @@ class _WebShellState extends State<WebShell> {
                     ),
                     const SizedBox(height: 10),
                     const Text(
-                      'Langkah ini baru mencatat data guru. Agar guru bisa masuk, '
-                      'pengelola juga membuat akun email dan kata sandi guru di '
-                      'Firebase Authentication. Guru lalu mengganti kata sandi '
-                      'itu sendiri setelah masuk.',
+                      'Guru menerima email untuk membuat kata sandinya sendiri. '
+                      'Minta guru memeriksa folder spam.',
                       style: TextStyle(fontSize: 11.5, color: SipenaColors.muted),
                     ),
                     if (errorText != null) ...[
@@ -351,18 +360,42 @@ class _WebShellState extends State<WebShell> {
                   child: const Text('Batal'),
                 ),
                 FilledButton(
-                  onPressed: () {
-                    try {
-                      widget.store.addTeacherAccount(
-                        name: nameCtrl.text,
-                        groupName: groupName,
-                        phone: phoneCtrl.text,
-                      );
-                      Navigator.of(ctx).pop();
-                    } on ArgumentError catch (err) {
-                      setModalState(() => errorText = err.message.toString());
-                    }
-                  },
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          setModalState(() {
+                            saving = true;
+                            errorText = null;
+                          });
+                          String? failure;
+                          try {
+                            await widget.store.addTeacherAccount(
+                              name: nameCtrl.text,
+                              groupName: groupName,
+                              phone: phoneCtrl.text,
+                              email: emailCtrl.text,
+                            );
+                          } on ArgumentError catch (err) {
+                            failure = err.message.toString();
+                          } on StateError catch (err) {
+                            failure = err.message;
+                          }
+                          if (!ctx.mounted) return;
+                          if (failure != null) {
+                            setModalState(() {
+                              saving = false;
+                              errorText = failure;
+                            });
+                            return;
+                          }
+                          Navigator.of(ctx).pop();
+                          messenger.showSnackBar(
+                            const SnackBar(
+                              content: Text('Akun guru dibuat. Email terkirim.'),
+                            ),
+                          );
+                        },
                   child: const Text('Terbitkan Akun Guru'),
                 ),
               ],

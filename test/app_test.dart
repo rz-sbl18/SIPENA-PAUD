@@ -35,7 +35,7 @@ void main() {
       );
     });
 
-    test('parent activation and teacher provisioning work cleanly', () {
+    test('parent activation and teacher provisioning work cleanly', () async {
       final store = SipenaStore();
       expect(store.findStudent('25-A09').isParentActive, isFalse);
 
@@ -48,10 +48,11 @@ void main() {
       expect(store.findStudent('25-A09').isParentActive, isTrue);
 
       final userCountBefore = store.users.length;
-      store.addTeacherAccount(
+      await store.addTeacherAccount(
         name: 'Ibu Sinta Maharani, S.Pd.',
         groupName: 'Kelompok A',
         phone: '0821-3340-9172',
+        email: 'guru@contoh.com',
       );
       expect(store.users.length, userCountBefore + 1);
     });

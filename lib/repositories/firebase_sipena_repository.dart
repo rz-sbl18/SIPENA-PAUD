@@ -1,7 +1,10 @@
 ﻿import 'dart:async';
 
+import 'dart:math';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/constants/formatters.dart';
@@ -217,7 +220,7 @@ class FirebaseSipenaRepository implements SipenaRepository {
         _firestore.collection('users').snapshots().listen(
           (snapshot) {
             _users = snapshot.docs
-                .map((doc) => AppUser.fromMap(doc.data()))
+                .map((doc) => AppUser.fromMap(doc.data(), uid: doc.id))
                 .toList(growable: false);
             _notify();
           },
@@ -478,23 +481,90 @@ class FirebaseSipenaRepository implements SipenaRepository {
   }
 
   @override
-  void addTeacherAccount({
+  Future<void> addTeacherAccount({
     required String name,
     required String groupName,
     required String phone,
-  }) {
+    required String email,
+  }) async {
     if (name.trim().isEmpty || phone.trim().isEmpty) {
       throw ArgumentError('Nama lengkap dan nomor telepon guru wajib diisi.');
+    }
+    final address = email.trim();
+    if (!address.contains('@')) {
+      throw ArgumentError('Email guru tidak valid.');
     }
     final user = AppUser(
       name: name.trim(),
       roleLabel: 'Guru · Wali Kelas $groupName',
       role: UserRole.teacher,
       phone: phone.trim(),
-      statusLabel: 'Menunggu masuk pertama',
-      isPending: true,
+      statusLabel: 'Aktif',
+      isPending: false,
     );
-    unawaited(_firestore.collection('users').add(user.toMap()));
+
+    // Aplikasi Firebase kedua, supaya admin tidak berganti menjadi akun baru.
+    final app = await Firebase.initializeApp(
+      name: 'pembuat-akun-${DateTime.now().microsecondsSinceEpoch}',
+      options: Firebase.app().options,
+    );
+    try {
+      final auth = FirebaseAuth.instanceFor(app: app);
+      if (kIsWeb) await auth.setPersistence(Persistence.NONE);
+      final credential = await auth.createUserWithEmailAndPassword(
+        email: address,
+        password: _randomPassword(),
+      );
+      try {
+        await _firestore.collection('users').doc(credential.user!.uid).set({
+          ...user.toMap(),
+          'email': address,
+        });
+      } catch (_) {
+        // Jangan sisakan akun login tanpa profil.
+        await credential.user!.delete();
+        rethrow;
+      }
+      try {
+        await auth.sendPasswordResetEmail(email: address);
+      } on FirebaseAuthException {
+        throw StateError(
+          'Akun dibuat, tetapi email gagal dikirim. Minta guru memakai '
+          '"Lupa kata sandi" di layar masuk.',
+        );
+      }
+      await auth.signOut();
+    } on FirebaseAuthException catch (e) {
+      throw StateError(
+        e.code == 'email-already-in-use'
+            ? 'Email itu sudah dipakai akun lain.'
+            : 'Akun guru gagal dibuat (${e.code}).',
+      );
+    } on FirebaseException catch (e) {
+      throw StateError('Profil guru gagal disimpan (${e.code}).');
+    } finally {
+      await app.delete();
+    }
+  }
+
+  String _randomPassword() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    final random = Random.secure();
+    final body = List.generate(24, (_) => chars[random.nextInt(chars.length)]);
+    return '${body.join()}aA1!';
+  }
+
+  @override
+  Future<void> removeTeacherAccount(String uid) async {
+    final matches = _users.where((u) => u.uid == uid);
+    if (matches.isEmpty || matches.first.role != UserRole.teacher) {
+      throw ArgumentError('Akun guru tidak ditemukan.');
+    }
+    try {
+      await _firestore.collection('users').doc(uid).delete();
+    } on FirebaseException catch (e) {
+      throw StateError('Akun guru gagal dihapus (${e.code}).');
+    }
   }
 
   @override
