@@ -136,16 +136,23 @@ class SipenaStore extends ChangeNotifier {
     return updated;
   }
 
-  void addTeacherAccount({
+  Future<void> addTeacherAccount({
     required String name,
     required String groupName,
     required String phone,
-  }) {
-    _repository.addTeacherAccount(
+    required String email,
+  }) async {
+    await _repository.addTeacherAccount(
       name: name,
       groupName: groupName,
       phone: phone,
+      email: email,
     );
+    notifyListeners();
+  }
+
+  Future<void> removeTeacherAccount(String uid) async {
+    await _repository.removeTeacherAccount(uid);
     notifyListeners();
   }
 
