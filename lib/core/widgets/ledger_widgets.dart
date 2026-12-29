@@ -140,87 +140,85 @@ class LedgerSummaryStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: SipenaColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: SipenaColors.border),
-        boxShadow: SipenaColors.softShadow,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              width: 310,
-              decoration: const BoxDecoration(
-                gradient: SipenaColors.botanicalGradient,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 820;
+        final focalBlock = Container(
+          width: isCompact ? double.infinity : 280,
+          decoration: const BoxDecoration(
+            gradient: SipenaColors.botanicalGradient,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                focalLabel,
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.7,
+                  color: Color(0xFFD5E5E0),
+                ),
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    focalLabel,
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.7,
-                      color: Color(0xFF9EB3AA),
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    focalValue,
-                    style: SipenaTheme.headingStyle(
-                      24,
-                      color: SipenaColors.surface,
-                    ).copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    focalCaption,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      color: Color(0xFFC2D1CA),
-                    ),
-                  ),
-                ],
+              const SizedBox(height: 5),
+              Text(
+                focalValue,
+                style: SipenaTheme.headingStyle(
+                  24,
+                  color: SipenaColors.surface,
+                ).copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
-            ),
-            for (var i = 0; i < metrics.length; i++)
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 18,
-                  ),
-                  decoration: BoxDecoration(
-                    border: i < metrics.length - 1
-                        ? const Border(
-                            right: BorderSide(color: SipenaColors.border),
-                          )
-                        : null,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        metrics[i].label,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.6,
-                          color: SipenaColors.muted,
-                        ),
+              const SizedBox(height: 4),
+              Text(
+                focalCaption,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  color: Color(0xFFC2D1CA),
+                ),
+              ),
+            ],
+          ),
+        );
+
+        final metricTiles = [
+          for (var i = 0; i < metrics.length; i++)
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 16,
+                ),
+                decoration: BoxDecoration(
+                  border: i < metrics.length - 1
+                      ? const Border(
+                          right: BorderSide(color: SipenaColors.border),
+                        )
+                      : null,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      metrics[i].label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                        color: SipenaColors.muted,
                       ),
-                      const SizedBox(height: 5),
-                      Text(
+                    ),
+                    const SizedBox(height: 5),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
                         metrics[i].value,
                         style: SipenaTheme.tabularStyle(
                           size: 19,
@@ -228,21 +226,52 @@ class LedgerSummaryStrip extends StatelessWidget {
                           weight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        metrics[i].caption,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: SipenaColors.muted,
-                        ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      metrics[i].caption,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: SipenaColors.muted,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
-          ],
-        ),
-      ),
+            ),
+        ];
+
+        return Container(
+          decoration: BoxDecoration(
+            color: SipenaColors.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: SipenaColors.border),
+            boxShadow: SipenaColors.softShadow,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: isCompact
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    focalBlock,
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: metricTiles,
+                      ),
+                    ),
+                  ],
+                )
+              : IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [focalBlock, ...metricTiles],
+                  ),
+                ),
+        );
+      },
     );
   }
 }
