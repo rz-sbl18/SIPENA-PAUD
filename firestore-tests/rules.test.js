@@ -276,3 +276,57 @@ test('wali baru tidak bisa mendaftar sebagai admin', async () => {
     }).commit(),
   );
 });
+
+test('mutasi siswa nonaktif ditolak untuk guru dan admin (D-1)', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc('students/26-A03').set({
+      bookNo: '26-A03',
+      name: 'Anak Nonaktif',
+      isParentActive: false,
+      isActive: false,
+      balance: 0,
+      totalDeposits: 0,
+      totalWithdrawals: 0,
+    });
+  });
+  const mutation = { studentBookNo: '26-A03', amount: 1000, isCredit: true };
+  await assertFails(as('teacher1').doc('mutations/nonaktif-guru').set(mutation));
+  await assertFails(as('admin1').doc('mutations/nonaktif-admin').set(mutation));
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc('students/26-A04').set({
+      bookNo: '26-A04',
+      name: 'Anak Aktif',
+      isParentActive: false,
+      isActive: true,
+      balance: 0,
+      totalDeposits: 0,
+      totalWithdrawals: 0,
+    });
+  });
+  await assertSucceeds(
+    as('teacher1').doc('mutations/aktif-true').set({
+      studentBookNo: '26-A04',
+      amount: 1000,
+      isCredit: true,
+    }),
+  );
+  // Siswa aktif dan siswa lama tanpa field isActive tetap bisa.
+  await assertSucceeds(
+    as('teacher1').doc('mutations/aktif').set({
+      studentBookNo: '26-A01',
+      amount: 1000,
+      isCredit: true,
+    }),
+  );
+  await assertSucceeds(
+    as('admin1').doc('mutations/tanpa-field').set({
+      studentBookNo: '26-A02',
+      amount: 1000,
+      isCredit: true,
+    }),
+  );
+  // Admin tetap bisa mengaktifkan kembali siswa nonaktif.
+  await assertSucceeds(
+    as('admin1').doc('students/26-A03').update({ isActive: true }),
+  );
+});

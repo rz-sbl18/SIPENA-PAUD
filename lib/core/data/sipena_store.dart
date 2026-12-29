@@ -191,6 +191,57 @@ class SipenaStore extends ChangeNotifier {
     return announcement;
   }
 
+  Future<StudentBook> updateStudent({
+    required String bookNo,
+    String? nis,
+    String? name,
+    String? group,
+    String? guardianName,
+    String? guardianRelation,
+    String? phone,
+    String? birthInfo,
+    String? address,
+    String? healthNote,
+    bool? isActive,
+  }) async {
+    final student = await _repository.updateStudent(
+      bookNo: bookNo,
+      nis: nis,
+      name: name,
+      group: group,
+      guardianName: guardianName,
+      guardianRelation: guardianRelation,
+      phone: phone,
+      birthInfo: birthInfo,
+      address: address,
+      healthNote: healthNote,
+      isActive: isActive,
+    );
+    notifyListeners();
+    return student;
+  }
+
+  Future<SchoolAnnouncement> updateAnnouncement({
+    required String id,
+    String? category,
+    String? title,
+    String? body,
+  }) async {
+    final announcement = await _repository.updateAnnouncement(
+      id: id,
+      category: category,
+      title: title,
+      body: body,
+    );
+    notifyListeners();
+    return announcement;
+  }
+
+  Future<void> deleteAnnouncement(String id) async {
+    await _repository.deleteAnnouncement(id);
+    notifyListeners();
+  }
+
   void sendParentReply({
     required String studentBookNo,
     required String sender,

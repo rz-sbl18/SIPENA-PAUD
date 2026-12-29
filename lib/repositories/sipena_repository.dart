@@ -76,6 +76,35 @@ abstract class SipenaRepository {
     required String author,
   });
 
+  /// Mengubah data profil siswa dan/atau menonaktifkannya (D-1).
+  /// Saldo, total mutasi, nomor buku, dan kode aktivasi tidak bisa diubah
+  /// lewat sini. Ditunggu sampai tersimpan; melempar [StateError] bila
+  /// gagal dan [ArgumentError] bila siswa tidak ditemukan.
+  Future<StudentBook> updateStudent({
+    required String bookNo,
+    String? nis,
+    String? name,
+    String? group,
+    String? guardianName,
+    String? guardianRelation,
+    String? phone,
+    String? birthInfo,
+    String? address,
+    String? healthNote,
+    bool? isActive,
+  });
+
+  /// Mengubah isi pengumuman (D-5). Ditunggu sampai tersimpan.
+  Future<SchoolAnnouncement> updateAnnouncement({
+    required String id,
+    String? category,
+    String? title,
+    String? body,
+  });
+
+  /// Menghapus pengumuman (D-5). Ditunggu sampai terhapus.
+  Future<void> deleteAnnouncement(String id);
+
   /// Menandai catatan satu siswa sudah dibaca. Hanya catatan dari pihak
   /// lawan: wali membaca catatan sekolah, staf membaca catatan wali.
   Future<void> markNotesRead({
@@ -292,6 +321,7 @@ class InMemorySipenaRepository implements SipenaRepository {
           'Pembagian buku laporan perkembangan anak serta buku tabungan fisik dilaksanakan pada Sabtu, 20 Desember 2026 pukul 08.00 sampai 10.30 WIB di ruang kelas masing-masing. Kegiatan belajar semester genap dimulai Senin, 5 Januari 2027.',
       author: 'Ibu Dewi (Pengelola POS PAUD Tunas Ceria)',
       readInfo: 'Dibaca 22 dari 24 wali murid',
+      id: 'pengumuman-1',
     ),
     SchoolAnnouncement(
       category: 'EDARAN KAS SEKOLAH',
@@ -301,6 +331,7 @@ class InMemorySipenaRepository implements SipenaRepository {
           'Wali murid yang membutuhkan penarikan dana tabungan untuk keperluan perlengkapan belajar semester baru dapat menghubungi wali kelas paling lambat Kamis, 18 Desember 2026 pukul 11.00 WIB.',
       author: 'Ibu Dewi (Pengelola POS PAUD Tunas Ceria)',
       readInfo: 'Dibaca 20 dari 24 wali murid',
+      id: 'pengumuman-2',
     ),
   ];
 
@@ -404,6 +435,9 @@ class InMemorySipenaRepository implements SipenaRepository {
       throw ArgumentError('Buku tabungan $bookNo tidak ditemukan.');
     }
     final student = _students[index];
+    if (!student.isActive) {
+      throw ArgumentError('${student.name} sudah nonaktif, transaksi ditolak.');
+    }
     final updated = student.copyWith(
       balance: student.balance + amount,
       totalDeposits: student.totalDeposits + amount,
@@ -443,6 +477,9 @@ class InMemorySipenaRepository implements SipenaRepository {
       throw ArgumentError('Buku tabungan $bookNo tidak ditemukan.');
     }
     final student = _students[index];
+    if (!student.isActive) {
+      throw ArgumentError('${student.name} sudah nonaktif, transaksi ditolak.');
+    }
     if (amount > student.balance) {
       throw ArgumentError(
         'Saldo ${student.name} tidak mencukupi (${formatRupiah(student.balance)}).',
@@ -594,6 +631,62 @@ class InMemorySipenaRepository implements SipenaRepository {
         _notes[i] = note.markRead();
       }
     }
+  }
+
+  @override
+  Future<StudentBook> updateStudent({
+    required String bookNo,
+    String? nis,
+    String? name,
+    String? group,
+    String? guardianName,
+    String? guardianRelation,
+    String? phone,
+    String? birthInfo,
+    String? address,
+    String? healthNote,
+    bool? isActive,
+  }) async {
+    final index = _students.indexWhere((s) => s.bookNo == bookNo);
+    if (index < 0) {
+      throw ArgumentError('Siswa dengan nomor buku $bookNo tidak ditemukan.');
+    }
+    final updated = _students[index].copyWith(
+      nis: nis,
+      name: name,
+      group: group,
+      guardianName: guardianName,
+      guardianRelation: guardianRelation,
+      phone: phone,
+      birthInfo: birthInfo,
+      address: address,
+      healthNote: healthNote,
+      isActive: isActive,
+    );
+    _students[index] = updated;
+    return updated;
+  }
+
+  @override
+  Future<SchoolAnnouncement> updateAnnouncement({
+    required String id,
+    String? category,
+    String? title,
+    String? body,
+  }) async {
+    final index = _announcements.indexWhere((a) => a.id == id);
+    if (index < 0) {
+      throw ArgumentError('Pengumuman tidak ditemukan.');
+    }
+    final updated =
+        _announcements[index].copyWith(category: category, title: title, body: body);
+    _announcements[index] = updated;
+    return updated;
+  }
+
+  @override
+  Future<void> deleteAnnouncement(String id) async {
+    _announcements.removeWhere((a) => a.id == id);
   }
 
   @override

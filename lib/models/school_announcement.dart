@@ -8,6 +8,7 @@ class SchoolAnnouncement {
     required this.body,
     required this.author,
     required this.readInfo,
+    this.id = '',
     this.createdAt,
   });
 
@@ -17,9 +18,24 @@ class SchoolAnnouncement {
   final String body;
   final String author;
   final String readInfo;
+  // ID dokumen Firestore; kosong untuk data contoh/in-memory.
+  final String id;
   final DateTime? createdAt;
 
-  factory SchoolAnnouncement.fromMap(Map<String, dynamic> map) {
+  SchoolAnnouncement copyWith({String? category, String? title, String? body}) =>
+      SchoolAnnouncement(
+        category: category ?? this.category,
+        dateLabel: dateLabel,
+        title: title ?? this.title,
+        body: body ?? this.body,
+        author: author,
+        readInfo: readInfo,
+        id: id,
+        createdAt: createdAt,
+      );
+
+  factory SchoolAnnouncement.fromMap(Map<String, dynamic> map,
+      {String id = ''}) {
     final rawCreatedAt = map['createdAt'];
     DateTime? parsedDate;
     if (rawCreatedAt is Timestamp) {
@@ -35,6 +51,7 @@ class SchoolAnnouncement {
       body: (map['body'] ?? '') as String,
       author: (map['author'] ?? '') as String,
       readInfo: (map['readInfo'] ?? '') as String,
+      id: id,
       createdAt: parsedDate,
     );
   }

@@ -234,7 +234,7 @@ class FirebaseSipenaRepository implements SipenaRepository {
           .listen(
         (snapshot) {
           _announcements = snapshot.docs
-              .map((doc) => SchoolAnnouncement.fromMap(doc.data()))
+              .map((doc) => SchoolAnnouncement.fromMap(doc.data(), id: doc.id))
               .toList(growable: false);
           _notify();
         },
@@ -313,6 +313,9 @@ class FirebaseSipenaRepository implements SipenaRepository {
       throw ArgumentError('Nominal setoran harus lebih dari Rp 0.');
     }
     final student = findStudent(bookNo);
+    if (!student.isActive) {
+      throw ArgumentError('${student.name} sudah nonaktif, transaksi ditolak.');
+    }
     final mutation = CashMutation(
       receiptNo: generateReceiptNo('KM'),
       createdAt: DateTime.now(),
@@ -349,6 +352,9 @@ class FirebaseSipenaRepository implements SipenaRepository {
       throw ArgumentError('Nominal penarikan harus lebih dari Rp 0.');
     }
     final student = findStudent(bookNo);
+    if (!student.isActive) {
+      throw ArgumentError('${student.name} sudah nonaktif, transaksi ditolak.');
+    }
     if (amount > student.balance) {
       throw ArgumentError(
         'Saldo ${student.name} tidak mencukupi (${formatRupiah(student.balance)}).',
@@ -400,6 +406,9 @@ class FirebaseSipenaRepository implements SipenaRepository {
       }
 
       final current = StudentBook.fromMap(snapshot.data()!);
+      if (!current.isActive) {
+        throw StateError('Siswa sudah nonaktif, transaksi ditolak.');
+      }
       if (!isCredit && amount > current.balance) {
         throw StateError(
           'Saldo ${current.name} tidak mencukupi (${formatRupiah(current.balance)}).',
@@ -583,6 +592,95 @@ class FirebaseSipenaRepository implements SipenaRepository {
       if (count > 0) await batch.commit();
     } on FirebaseException catch (e) {
       throw StateError('Gagal menandai catatan dibaca (${e.code}).');
+    }
+  }
+
+  @override
+  Future<StudentBook> updateStudent({
+    required String bookNo,
+    String? nis,
+    String? name,
+    String? group,
+    String? guardianName,
+    String? guardianRelation,
+    String? phone,
+    String? birthInfo,
+    String? address,
+    String? healthNote,
+    bool? isActive,
+  }) async {
+    final current = findStudentOrNull(bookNo);
+    if (current == null) {
+      throw ArgumentError('Siswa dengan nomor buku $bookNo tidak ditemukan.');
+    }
+    final updated = current.copyWith(
+      nis: nis,
+      name: name,
+      group: group,
+      guardianName: guardianName,
+      guardianRelation: guardianRelation,
+      phone: phone,
+      birthInfo: birthInfo,
+      address: address,
+      healthNote: healthNote,
+      isActive: isActive,
+    );
+    // Hanya field profil yang ditulis; saldo dan kode aktivasi tidak disentuh.
+    final changes = <String, dynamic>{
+      if (nis != null) 'nis': nis,
+      if (name != null) 'name': name,
+      if (group != null) 'group': group,
+      if (guardianName != null) 'guardianName': guardianName,
+      if (guardianRelation != null) 'guardianRelation': guardianRelation,
+      if (phone != null) 'phone': phone,
+      if (birthInfo != null) 'birthInfo': birthInfo,
+      if (address != null) 'address': address,
+      if (healthNote != null) 'healthNote': healthNote,
+      if (isActive != null) 'isActive': isActive,
+    };
+    if (changes.isEmpty) return current;
+    try {
+      await _firestore.collection('students').doc(bookNo).update(changes);
+    } on FirebaseException catch (e) {
+      throw StateError(
+          'Data siswa gagal tersimpan (${e.code}). Coba lagi.');
+    }
+    return updated;
+  }
+
+  @override
+  Future<SchoolAnnouncement> updateAnnouncement({
+    required String id,
+    String? category,
+    String? title,
+    String? body,
+  }) async {
+    final current = _announcements.where((a) => a.id == id).firstOrNull;
+    if (current == null) {
+      throw ArgumentError('Pengumuman tidak ditemukan.');
+    }
+    final changes = <String, dynamic>{
+      if (category != null) 'category': category,
+      if (title != null) 'title': title,
+      if (body != null) 'body': body,
+    };
+    if (changes.isNotEmpty) {
+      try {
+        await _firestore.collection('announcements').doc(id).update(changes);
+      } on FirebaseException catch (e) {
+        throw StateError(
+            'Pengumuman gagal tersimpan (${e.code}). Coba lagi.');
+      }
+    }
+    return current.copyWith(category: category, title: title, body: body);
+  }
+
+  @override
+  Future<void> deleteAnnouncement(String id) async {
+    try {
+      await _firestore.collection('announcements').doc(id).delete();
+    } on FirebaseException catch (e) {
+      throw StateError('Pengumuman gagal dihapus (${e.code}). Coba lagi.');
     }
   }
 
