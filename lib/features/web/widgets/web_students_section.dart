@@ -375,10 +375,14 @@ extension _WebStudentsSection on _WebShellState {
                               ),
                             ),
                             Text(
-                              filtered[i].group,
-                              style: const TextStyle(
+                              filtered[i].isActive
+                                  ? filtered[i].group
+                                  : '${filtered[i].group} · Nonaktif',
+                              style: TextStyle(
                                 fontSize: 11.5,
-                                color: SipenaColors.muted,
+                                color: filtered[i].isActive
+                                    ? SipenaColors.muted
+                                    : SipenaColors.error,
                               ),
                             ),
                           ],
@@ -468,6 +472,25 @@ extension _WebStudentsSection on _WebShellState {
             ),
             Row(
               children: [
+                if (_canAddStudent) ...[
+                  OutlinedButton(
+                    onPressed: () => _openEditStudentDialog(s),
+                    child: const Text('Ubah Data'),
+                  ),
+                  const SizedBox(width: 10),
+                  OutlinedButton(
+                    onPressed: () => _openToggleStudentActiveDialog(s),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: s.isActive
+                          ? SipenaColors.error
+                          : SipenaColors.success,
+                    ),
+                    child: Text(
+                      s.isActive ? 'Nonaktifkan' : 'Aktifkan Kembali',
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                ],
                 FilledButton(
                   onPressed: () => _openCashModal(
                     isDeposit: true,
@@ -489,7 +512,9 @@ extension _WebStudentsSection on _WebShellState {
         ),
         const SizedBox(height: 16),
         LedgerSummaryStrip(
-          focalLabel: 'BUKU TABUNGAN NO. ${s.bookNo}',
+          focalLabel: s.isActive
+              ? 'BUKU TABUNGAN NO. ${s.bookNo}'
+              : 'BUKU TABUNGAN NO. ${s.bookNo} · NONAKTIF',
           focalValue: s.name,
           focalCaption: '${s.group} · Wali: ${s.guardianName}',
           metrics: [
@@ -704,4 +729,293 @@ extension _WebStudentsSection on _WebShellState {
     );
   }
 
+  Future<void> _openEditStudentDialog(StudentBook student) async {
+    final nameCtrl = TextEditingController(text: student.name);
+    final nisCtrl = TextEditingController(text: student.nis);
+    final guardianCtrl = TextEditingController(text: student.guardianName);
+    final relationCtrl = TextEditingController(text: student.guardianRelation);
+    final phoneCtrl = TextEditingController(text: student.phone);
+    final birthCtrl = TextEditingController(text: student.birthInfo);
+    final addressCtrl = TextEditingController(text: student.address);
+    final healthCtrl = TextEditingController(text: student.healthNote);
+    var group = student.group;
+
+    await showDialog<void>(
+        context: context,
+        builder: (ctx) {
+          String? errorText;
+          var saving = false;
+          return StatefulBuilder(
+            builder: (ctx, setModalState) {
+              return AlertDialog(
+                backgroundColor: SipenaColors.surface,
+                title: Text(
+                  'Ubah Data Siswa (${student.bookNo})',
+                  style: SipenaTheme.headingStyle(18),
+                ),
+                content: SizedBox(
+                  width: 460,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextField(
+                          controller: nameCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Nama Lengkap Siswa',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: DropdownButtonFormField<String>(
+                                initialValue: group == 'Kelompok A' ||
+                                        group == 'Kelompok B'
+                                    ? group
+                                    : 'Kelompok A',
+                                decoration: const InputDecoration(
+                                  labelText: 'Kelompok Belajar',
+                                ),
+                                items: const [
+                                  DropdownMenuItem(
+                                    value: 'Kelompok A',
+                                    child: Text('Kelompok A'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'Kelompok B',
+                                    child: Text('Kelompok B'),
+                                  ),
+                                ],
+                                onChanged: (v) {
+                                  if (v != null) setModalState(() => group = v);
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: TextField(
+                                controller: nisCtrl,
+                                decoration: const InputDecoration(
+                                  labelText: 'NIS',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: guardianCtrl,
+                                decoration: const InputDecoration(
+                                  labelText: 'Nama Wali Murid',
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: TextField(
+                                controller: relationCtrl,
+                                decoration: const InputDecoration(
+                                  labelText: 'Hubungan',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: phoneCtrl,
+                          keyboardType: TextInputType.phone,
+                          decoration: const InputDecoration(
+                            labelText: 'Nomor Telepon / WhatsApp',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: birthCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Tempat & Tanggal Lahir',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: addressCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Alamat Rumah',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: healthCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Catatan Kesehatan',
+                          ),
+                        ),
+                        if (errorText != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            errorText!,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: SipenaColors.error,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                actions: [
+                  OutlinedButton(
+                    onPressed: saving ? null : () => Navigator.of(ctx).pop(),
+                    child: const Text('Batal'),
+                  ),
+                  FilledButton(
+                    onPressed: saving
+                        ? null
+                        : () async {
+                            final messenger = ScaffoldMessenger.of(context);
+                            setModalState(() {
+                              saving = true;
+                              errorText = null;
+                            });
+                            try {
+                              await widget.store.updateStudent(
+                                bookNo: student.bookNo,
+                                nis: nisCtrl.text,
+                                name: nameCtrl.text,
+                                group: group,
+                                guardianName: guardianCtrl.text,
+                                guardianRelation: relationCtrl.text,
+                                phone: phoneCtrl.text,
+                                birthInfo: birthCtrl.text,
+                                address: addressCtrl.text,
+                                healthNote: healthCtrl.text,
+                              );
+                              if (ctx.mounted) Navigator.of(ctx).pop();
+                              messenger.showSnackBar(
+                                const SnackBar(
+                                  content: Text('Data siswa berhasil diperbarui.'),
+                                ),
+                              );
+                            } on ArgumentError catch (err) {
+                              setModalState(() {
+                                saving = false;
+                                errorText = '${err.message}';
+                              });
+                            } on StateError catch (err) {
+                              setModalState(() {
+                                saving = false;
+                                errorText = err.message;
+                              });
+                            }
+                          },
+                    child: Text(saving ? 'Menyimpan...' : 'Simpan Perubahan'),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+    );
+  }
+
+  Future<void> _openToggleStudentActiveDialog(StudentBook student) async {
+    final nextActive = !student.isActive;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        var saving = false;
+        String? errorText;
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return AlertDialog(
+              backgroundColor: SipenaColors.surface,
+              title: Text(
+                nextActive ? 'Aktifkan Kembali Siswa' : 'Nonaktifkan Siswa',
+                style: SipenaTheme.headingStyle(18),
+              ),
+              content: SizedBox(
+                width: 400,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      nextActive
+                          ? 'Aktifkan kembali buku tabungan ${student.name} (${student.bookNo})?'
+                          : 'Nonaktifkan buku tabungan ${student.name} (${student.bookNo})? Riwayat mutasi dan saldo tetap tersimpan.',
+                      style: const TextStyle(fontSize: 13, height: 1.45),
+                    ),
+                    if (errorText != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        errorText!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: SipenaColors.error,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                OutlinedButton(
+                  onPressed: saving ? null : () => Navigator.of(ctx).pop(),
+                  child: const Text('Batal'),
+                ),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: nextActive
+                        ? SipenaColors.primary
+                        : SipenaColors.error,
+                  ),
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          setModalState(() {
+                            saving = true;
+                            errorText = null;
+                          });
+                          try {
+                            await widget.store.updateStudent(
+                              bookNo: student.bookNo,
+                              isActive: nextActive,
+                            );
+                            if (ctx.mounted) Navigator.of(ctx).pop();
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  nextActive
+                                      ? 'Siswa diaktifkan kembali.'
+                                      : 'Siswa berhasil dinonaktifkan.',
+                                ),
+                              ),
+                            );
+                          } on StateError catch (err) {
+                            setModalState(() {
+                              saving = false;
+                              errorText = err.message;
+                            });
+                          }
+                        },
+                  child: Text(
+                    saving
+                        ? 'Memproses...'
+                        : (nextActive ? 'Aktifkan' : 'Nonaktifkan'),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
 }
