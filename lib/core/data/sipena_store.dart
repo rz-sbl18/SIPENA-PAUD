@@ -64,7 +64,8 @@ class SipenaStore extends ChangeNotifier {
 
   int get activeParentCount => students.where((s) => s.isParentActive).length;
 
-  int get unreadNotesCount => notes.where((n) => n.isUnread).length;
+  int get unreadNotesCount =>
+      notes.where((n) => n.isUnread && n.fromParent).length;
 
   StudentBook findStudent(String bookNo) => _repository.findStudent(bookNo);
 
@@ -205,8 +206,19 @@ class SipenaStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateSchoolSettings(SchoolSettings next) {
-    _repository.updateSchoolSettings(next);
+  Future<void> markNotesRead({
+    required String studentBookNo,
+    required bool readerIsParent,
+  }) async {
+    await _repository.markNotesRead(
+      studentBookNo: studentBookNo,
+      readerIsParent: readerIsParent,
+    );
+    notifyListeners();
+  }
+
+  Future<void> updateSchoolSettings(SchoolSettings next) async {
+    await _repository.updateSchoolSettings(next);
     notifyListeners();
   }
 

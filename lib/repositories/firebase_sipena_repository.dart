@@ -430,7 +430,7 @@ class FirebaseSipenaRepository implements SipenaRepository {
     } on FirebaseException catch (e) {
       throw StateError(
         'Transaksi gagal tersimpan ke server (${e.code}). '
-        'Saldo tidak berubah, coba lagi.',
+        'Periksa riwayat transaksi sebelum mencoba lagi.',
       );
     }
   }
@@ -560,6 +560,33 @@ class FirebaseSipenaRepository implements SipenaRepository {
   }
 
   @override
+  Future<void> markNotesRead({
+    required String studentBookNo,
+    required bool readerIsParent,
+  }) async {
+    try {
+      final unread = await _firestore
+          .collection('notes')
+          .where('studentBookNo', isEqualTo: studentBookNo)
+          .where('isUnread', isEqualTo: true)
+          .get();
+      final batch = _firestore.batch();
+      var count = 0;
+      for (final doc in unread.docs) {
+        if (ParentNote.fromMap(doc.data()).fromParent == readerIsParent) {
+          continue;
+        }
+        batch.update(doc.reference, {'isUnread': false});
+        // Satu batch Firestore dibatasi 500 operasi.
+        if (++count == 500) break;
+      }
+      if (count > 0) await batch.commit();
+    } on FirebaseException catch (e) {
+      throw StateError('Gagal menandai catatan dibaca (${e.code}).');
+    }
+  }
+
+  @override
   void sendParentReply({
     required String studentBookNo,
     required String sender,
@@ -576,20 +603,22 @@ class FirebaseSipenaRepository implements SipenaRepository {
       senderRole: senderRole,
       timeLabel: 'Baru saja',
       body: body.trim(),
-      isUnread: false,
+      isUnread: true,
     );
     unawaited(_firestore.collection('notes').add(note.toMap()));
   }
 
   @override
-  void updateSchoolSettings(SchoolSettings next) {
-    _settings = next;
-    unawaited(
-      _firestore
+  Future<void> updateSchoolSettings(SchoolSettings next) async {
+    try {
+      await _firestore
           .collection('settings')
           .doc('school')
-          .set(next.toMap(), SetOptions(merge: true)),
-    );
+          .set(next.toMap(), SetOptions(merge: true));
+      _settings = next;
+    } on FirebaseException catch (e) {
+      throw StateError('Pengaturan gagal disimpan (${e.code}).');
+    }
   }
 
   // --- Firebase Auth helpers ---

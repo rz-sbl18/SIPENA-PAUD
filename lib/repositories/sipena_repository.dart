@@ -76,6 +76,13 @@ abstract class SipenaRepository {
     required String author,
   });
 
+  /// Menandai catatan satu siswa sudah dibaca. Hanya catatan dari pihak
+  /// lawan: wali membaca catatan sekolah, staf membaca catatan wali.
+  Future<void> markNotesRead({
+    required String studentBookNo,
+    required bool readerIsParent,
+  });
+
   void sendParentReply({
     required String studentBookNo,
     required String sender,
@@ -83,7 +90,8 @@ abstract class SipenaRepository {
     required String body,
   });
 
-  void updateSchoolSettings(SchoolSettings next);
+  /// Menyimpan pengaturan dan menunggu server. Gagal: [StateError].
+  Future<void> updateSchoolSettings(SchoolSettings next);
 }
 
 class InMemorySipenaRepository implements SipenaRepository {
@@ -574,6 +582,21 @@ class InMemorySipenaRepository implements SipenaRepository {
   }
 
   @override
+  Future<void> markNotesRead({
+    required String studentBookNo,
+    required bool readerIsParent,
+  }) async {
+    for (var i = 0; i < _notes.length; i++) {
+      final note = _notes[i];
+      if (note.studentBookNo == studentBookNo &&
+          note.isUnread &&
+          note.fromParent != readerIsParent) {
+        _notes[i] = note.markRead();
+      }
+    }
+  }
+
+  @override
   void sendParentReply({
     required String studentBookNo,
     required String sender,
@@ -591,13 +614,13 @@ class InMemorySipenaRepository implements SipenaRepository {
         senderRole: senderRole,
         timeLabel: 'Baru saja',
         body: body.trim(),
-        isUnread: false,
+        isUnread: true,
       ),
     );
   }
 
   @override
-  void updateSchoolSettings(SchoolSettings next) {
+  Future<void> updateSchoolSettings(SchoolSettings next) async {
     _settings = next;
   }
 }

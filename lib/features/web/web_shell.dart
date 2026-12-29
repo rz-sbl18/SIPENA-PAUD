@@ -132,6 +132,7 @@ class _WebShellState extends State<WebShell> {
       context: context,
       builder: (ctx) {
         String? errorText;
+        var saving = false;
         return StatefulBuilder(
           builder: (ctx, setModalState) {
             return AlertDialog(
@@ -201,10 +202,14 @@ class _WebShellState extends State<WebShell> {
                   child: const Text('Batal'),
                 ),
                 FilledButton(
-                  onPressed: () async {
+                  onPressed: saving ? null : () async {
                     final amount =
                         int.tryParse(amountController.text.trim()) ?? 0;
                     final messenger = ScaffoldMessenger.of(context);
+                    setModalState(() {
+                      saving = true;
+                      errorText = null;
+                    });
                     try {
                       if (isDeposit) {
                         await widget.store.recordDeposit(
@@ -233,9 +238,17 @@ class _WebShellState extends State<WebShell> {
                         ),
                       );
                     } on ArgumentError catch (err) {
-                      setModalState(() => errorText = err.message.toString());
+                      if (!ctx.mounted) return;
+                      setModalState(() {
+                        saving = false;
+                        errorText = err.message.toString();
+                      });
                     } on StateError catch (err) {
-                      setModalState(() => errorText = err.message);
+                      if (!ctx.mounted) return;
+                      setModalState(() {
+                        saving = false;
+                        errorText = err.message;
+                      });
                     }
                   },
                   style: FilledButton.styleFrom(

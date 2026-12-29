@@ -151,7 +151,13 @@ service cloud.firestore {
     match /notes/{noteId} {
       allow read: if isStaff() || isParentOf(resource.data.studentBookNo);
       allow create: if isStaff() || isParentOf(request.resource.data.studentBookNo);
-      allow update, delete: if isStaff();
+      // Wali hanya boleh menandai catatan anaknya sudah dibaca.
+      allow update: if isStaff() ||
+          (isParentOf(resource.data.studentBookNo) &&
+              request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['isUnread']) &&
+              request.resource.data.isUnread == false);
+      allow delete: if isStaff();
     }
 
     match /announcements/{docId} {
