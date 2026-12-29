@@ -376,12 +376,23 @@ extension _WebAdminCommSection on _WebShellState {
     );
   }
 
-  Future<void> _saveSettings(SchoolSettings next) async {
+  Future<bool> _saveSettings(
+    SchoolSettings next, {
+    String? successMessage,
+  }) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await widget.store.updateSchoolSettings(next);
+      if (successMessage != null) {
+        messenger.showSnackBar(SnackBar(content: Text(successMessage)));
+      }
+      return true;
+    } on ArgumentError catch (err) {
+      messenger.showSnackBar(SnackBar(content: Text('${err.message}')));
+      return false;
     } on StateError catch (err) {
       messenger.showSnackBar(SnackBar(content: Text(err.message)));
+      return false;
     }
   }
 
@@ -409,32 +420,11 @@ extension _WebAdminCommSection on _WebShellState {
           children: [
             Expanded(
               flex: 7,
-              child: LedgerCard(
-                headerTitle: 'IDENTITAS LEMBAGA & ATURAN BUKU KAS',
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Nama Lembaga: ${s.schoolName} (NPSN ${s.npsn})',
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text('Tahun Ajaran Aktif: ${s.academicYear}'),
-                    const SizedBox(height: 8),
-                    Text('Alamat Sekretariat: ${s.address}'),
-                    const Divider(height: 24),
-                    Text(
-                      'Setoran Minimal Harian: ${formatRupiah(s.minDeposit)}',
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Batas Penarikan oleh Guru: ${formatRupiah(s.teacherWithdrawalLimit)}',
-                    ),
-                  ],
+              child: _SchoolSettingsForm(
+                settings: s,
+                onSave: (next) => _saveSettings(
+                  next,
+                  successMessage: 'Pengaturan sekolah berhasil disimpan.',
                 ),
               ),
             ),
@@ -478,6 +468,214 @@ extension _WebAdminCommSection on _WebShellState {
           ],
         ),
       ],
+    );
+  }
+}
+
+class _SchoolSettingsForm extends StatefulWidget {
+  const _SchoolSettingsForm({
+    required this.settings,
+    required this.onSave,
+  });
+
+  final SchoolSettings settings;
+  final Future<bool> Function(SchoolSettings next) onSave;
+
+  @override
+  State<_SchoolSettingsForm> createState() => _SchoolSettingsFormState();
+}
+
+class _SchoolSettingsFormState extends State<_SchoolSettingsForm> {
+  late final TextEditingController _nameCtrl;
+  late final TextEditingController _npsnCtrl;
+  late final TextEditingController _yearCtrl;
+  late final TextEditingController _addressCtrl;
+  late final TextEditingController _minDepositCtrl;
+  late final TextEditingController _limitCtrl;
+
+  bool _saving = false;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    final s = widget.settings;
+    _nameCtrl = TextEditingController(text: s.schoolName);
+    _npsnCtrl = TextEditingController(text: s.npsn);
+    _yearCtrl = TextEditingController(text: s.academicYear);
+    _addressCtrl = TextEditingController(text: s.address);
+    _minDepositCtrl = TextEditingController(text: '${s.minDeposit}');
+    _limitCtrl = TextEditingController(text: '${s.teacherWithdrawalLimit}');
+  }
+
+  @override
+  void didUpdateWidget(covariant _SchoolSettingsForm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_saving && oldWidget.settings != widget.settings) {
+      final s = widget.settings;
+      if (_nameCtrl.text == oldWidget.settings.schoolName) {
+        _nameCtrl.text = s.schoolName;
+      }
+      if (_npsnCtrl.text == oldWidget.settings.npsn) {
+        _npsnCtrl.text = s.npsn;
+      }
+      if (_yearCtrl.text == oldWidget.settings.academicYear) {
+        _yearCtrl.text = s.academicYear;
+      }
+      if (_addressCtrl.text == oldWidget.settings.address) {
+        _addressCtrl.text = s.address;
+      }
+      if (_minDepositCtrl.text == '${oldWidget.settings.minDeposit}') {
+        _minDepositCtrl.text = '${s.minDeposit}';
+      }
+      if (_limitCtrl.text == '${oldWidget.settings.teacherWithdrawalLimit}') {
+        _limitCtrl.text = '${s.teacherWithdrawalLimit}';
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _npsnCtrl.dispose();
+    _yearCtrl.dispose();
+    _addressCtrl.dispose();
+    _minDepositCtrl.dispose();
+    _limitCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_saving) return;
+    final name = _nameCtrl.text.trim();
+    final npsn = _npsnCtrl.text.trim();
+    final year = _yearCtrl.text.trim();
+    final address = _addressCtrl.text.trim();
+    final minDeposit = int.tryParse(_minDepositCtrl.text.trim());
+    final limit = int.tryParse(_limitCtrl.text.trim());
+
+    if (name.isEmpty || npsn.isEmpty || year.isEmpty) {
+      setState(() {
+        _errorText = 'Nama lembaga, NPSN, dan tahun ajaran wajib diisi.';
+      });
+      return;
+    }
+    if (minDeposit == null || minDeposit < 0) {
+      setState(() {
+        _errorText = 'Setoran minimal harus berupa angka 0 atau lebih.';
+      });
+      return;
+    }
+    if (limit == null || limit < 0) {
+      setState(() {
+        _errorText = 'Batas penarikan guru harus berupa angka 0 atau lebih.';
+      });
+      return;
+    }
+
+    setState(() {
+      _saving = true;
+      _errorText = null;
+    });
+    final next = SchoolSettings(
+      schoolName: name,
+      npsn: npsn,
+      academicYear: year,
+      address: address,
+      minDeposit: minDeposit,
+      teacherWithdrawalLimit: limit,
+      allowParentSelfRegistration: widget.settings.allowParentSelfRegistration,
+      notifyOnMutation: widget.settings.notifyOnMutation,
+    );
+    await widget.onSave(next);
+    if (mounted) setState(() => _saving = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LedgerCard(
+      headerTitle: 'IDENTITAS LEMBAGA & ATURAN BUKU KAS',
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: TextField(
+                  controller: _nameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Nama Lembaga PAUD',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  controller: _npsnCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'NPSN',
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _yearCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Tahun Ajaran Aktif',
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _addressCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Alamat Sekretariat',
+            ),
+          ),
+          const Divider(height: 28),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _minDepositCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Setoran Minimal Harian (Rp)',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  controller: _limitCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Batas Penarikan oleh Guru (Rp)',
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (_errorText != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              _errorText!,
+              style: const TextStyle(fontSize: 12, color: SipenaColors.error),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton(
+              onPressed: _saving ? null : _submit,
+              child: Text(_saving ? 'Menyimpan...' : 'Simpan Pengaturan'),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
