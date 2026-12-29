@@ -306,7 +306,7 @@ test('mutasi siswa nonaktif ditolak untuk guru dan admin (D-1)', async () => {
   await assertSucceeds(
     as('teacher1').doc('mutations/aktif-true').set({
       studentBookNo: '26-A04',
-      amount: 1000,
+      amount: 10000,
       isCredit: true,
     }),
   );
@@ -314,19 +314,43 @@ test('mutasi siswa nonaktif ditolak untuk guru dan admin (D-1)', async () => {
   await assertSucceeds(
     as('teacher1').doc('mutations/aktif').set({
       studentBookNo: '26-A01',
-      amount: 1000,
+      amount: 10000,
       isCredit: true,
     }),
   );
   await assertSucceeds(
     as('admin1').doc('mutations/tanpa-field').set({
       studentBookNo: '26-A02',
-      amount: 1000,
+      amount: 10000,
       isCredit: true,
     }),
   );
   // Admin tetap bisa mengaktifkan kembali siswa nonaktif.
   await assertSucceeds(
     as('admin1').doc('students/26-A03').update({ isActive: true }),
+  );
+});
+
+test('batas setoran minimum dan penarikan guru ditegakkan (A6)', async () => {
+  await assertFails(
+    as('teacher1').doc('mutations/setoran-kecil').set({
+      studentBookNo: '26-A01',
+      amount: 1000,
+      isCredit: true,
+    }),
+  );
+  await assertFails(
+    as('teacher1').doc('mutations/tarik-besar').set({
+      studentBookNo: '26-A01',
+      amount: 100000,
+      isCredit: false,
+    }),
+  );
+  await assertSucceeds(
+    as('admin1').doc('mutations/tarik-admin').set({
+      studentBookNo: '26-A01',
+      amount: 100000,
+      isCredit: false,
+    }),
   );
 });
