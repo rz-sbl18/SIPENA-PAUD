@@ -3,11 +3,19 @@
 extension _WebNavBar on _WebShellState {
   Widget _buildTopNavBar() {
     return Container(
-      height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      height: 68,
+      padding: const EdgeInsets.symmetric(horizontal: 32),
       decoration: const BoxDecoration(
-        color: SipenaColors.primaryDark,
+        gradient: SipenaColors.botanicalGradient,
         border: Border(bottom: BorderSide(color: SipenaColors.accent, width: 2)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x141C2522),
+            blurRadius: 18,
+            offset: Offset(0, 6),
+            spreadRadius: -4,
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -26,7 +34,7 @@ extension _WebNavBar on _WebShellState {
                 widget.store.settings.schoolName,
                 style: const TextStyle(
                   fontSize: 10.5,
-                  color: Color(0xFF9EB3AA),
+                  color: Color(0xFFD5E5E0),
                 ),
               ),
             ],
@@ -36,7 +44,7 @@ extension _WebNavBar on _WebShellState {
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   _navTab('Ringkasan Kas', WebSection.dashboard),
                   _navTab(
@@ -71,15 +79,18 @@ extension _WebNavBar on _WebShellState {
   }) {
     final active = _section == target || activeAlsoOn;
     return Padding(
-      padding: const EdgeInsets.only(right: 4, top: 12),
+      padding: const EdgeInsets.only(right: 6),
       child: InkWell(
         onTap: () => _updateState(() => _section = target),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+        borderRadius: BorderRadius.circular(999),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
           decoration: BoxDecoration(
-            color: active ? SipenaColors.primaryActive : Colors.transparent,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+            color: active ? const Color(0x24FFFFFF) : Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
+            border: active
+                ? Border.all(color: const Color(0x38FFFFFF))
+                : null,
           ),
           child: Row(
             children: [
@@ -90,19 +101,19 @@ extension _WebNavBar on _WebShellState {
                   fontWeight: active ? FontWeight.w600 : FontWeight.w500,
                   color: active
                       ? SipenaColors.surface
-                      : const Color(0xFFC2D1CA),
+                      : const Color(0xFFD5E5E0),
                 ),
               ),
               if (badgeCount != null && badgeCount > 0) ...[
                 const SizedBox(width: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 1.5,
+                    horizontal: 7,
+                    vertical: 2,
                   ),
                   decoration: BoxDecoration(
                     color: SipenaColors.accent,
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
                     '$badgeCount',
@@ -125,7 +136,7 @@ extension _WebNavBar on _WebShellState {
     final active =
         _section == WebSection.users || _section == WebSection.settings;
     return Padding(
-      padding: const EdgeInsets.only(right: 4, top: 12),
+      padding: const EdgeInsets.only(right: 6),
       child: PopupMenuButton<WebSection>(
         color: SipenaColors.surface,
         offset: const Offset(0, 42),
@@ -181,10 +192,13 @@ extension _WebNavBar on _WebShellState {
           ),
         ],
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
           decoration: BoxDecoration(
-            color: active ? SipenaColors.primaryActive : Colors.transparent,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+            color: active ? const Color(0x24FFFFFF) : Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
+            border: active
+                ? Border.all(color: const Color(0x38FFFFFF))
+                : null,
           ),
           child: Row(
             children: [
@@ -195,7 +209,7 @@ extension _WebNavBar on _WebShellState {
                   fontWeight: active ? FontWeight.w600 : FontWeight.w500,
                   color: active
                       ? SipenaColors.surface
-                      : const Color(0xFFC2D1CA),
+                      : const Color(0xFFD5E5E0),
                 ),
               ),
               const SizedBox(width: 4),
@@ -204,7 +218,7 @@ extension _WebNavBar on _WebShellState {
                 size: 16,
                 color: active
                     ? SipenaColors.surface
-                    : const Color(0xFFC2D1CA),
+                    : const Color(0xFFD5E5E0),
               ),
             ],
           ),
@@ -215,10 +229,10 @@ extension _WebNavBar on _WebShellState {
 
   Widget _buildSubTopbar() {
     return Container(
-      height: 52,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      height: 54,
+      padding: const EdgeInsets.symmetric(horizontal: 32),
       decoration: const BoxDecoration(
-        color: SipenaColors.surface,
+        color: SipenaColors.surfaceFrosted,
         border: Border(bottom: BorderSide(color: SipenaColors.border)),
       ),
       child: Row(
@@ -302,12 +316,12 @@ extension _WebNavBar on _WebShellState {
                       ],
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
+                    horizontal: 14,
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
                     color: SipenaColors.surface,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: SipenaColors.border),
                   ),
                   child: Row(

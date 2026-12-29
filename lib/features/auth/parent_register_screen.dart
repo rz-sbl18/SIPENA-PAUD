@@ -268,13 +268,24 @@ class _ParentRegisterScreenState extends State<ParentRegisterScreen> {
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(20),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
+            constraints: const BoxConstraints(maxWidth: 440),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: SipenaColors.surface,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: SipenaColors.border),
+                    boxShadow: SipenaColors.softShadow,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                 LedgerCard(
                   headerTitle: '1. VERIFIKASI BUKU TABUNGAN ANAK',
                   padding: const EdgeInsets.all(16),
@@ -425,7 +436,10 @@ class _ParentRegisterScreenState extends State<ParentRegisterScreen> {
                   onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
                   child: const Text('Sudah memiliki akun aktif? Masuk ke Akun'),
                 ),
-                const SizedBox(height: 4),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
                 const Text(
                   'Catatan: Registrasi mandiri dikhususkan bagi orang tua siswa. Akun guru diterbitkan oleh pengelola sekolah.',
                   textAlign: TextAlign.center,
