@@ -17,47 +17,51 @@ class LedgerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: SipenaColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: const BorderSide(color: SipenaColors.border),
+    return Container(
+      decoration: BoxDecoration(
+        color: SipenaColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: SipenaColors.border),
+        boxShadow: SipenaColors.softShadow,
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (headerTitle != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-              decoration: const BoxDecoration(
-                color: SipenaColors.bg,
-                border: Border(bottom: BorderSide(color: SipenaColors.border)),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      headerTitle!,
-                      style: const TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
-                        color: SipenaColors.muted,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (headerTitle != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+                decoration: const BoxDecoration(
+                  color: SipenaColors.bg,
+                  border: Border(bottom: BorderSide(color: SipenaColors.border)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        headerTitle!,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.6,
+                          color: SipenaColors.muted,
+                        ),
                       ),
                     ),
-                  ),
-                  if (headerAction != null) ...[
-                    const SizedBox(width: 8),
-                    headerAction!,
+                    if (headerAction != null) ...[
+                      const SizedBox(width: 8),
+                      headerAction!,
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          Padding(padding: padding, child: child),
-        ],
+            Padding(padding: padding, child: child),
+          ],
+        ),
       ),
     );
   }
@@ -78,12 +82,12 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bgColor = isWarning
-        ? SipenaColors.accentLight
+        ? SipenaColors.warningBg
         : isNeutral
             ? SipenaColors.primaryLight
             : SipenaColors.successBg;
     final textColor = isWarning
-        ? SipenaColors.accent
+        ? SipenaColors.warning
         : isNeutral
             ? SipenaColors.primary
             : SipenaColors.success;
@@ -92,7 +96,7 @@ class StatusBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
@@ -139,8 +143,9 @@ class LedgerSummaryStrip extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: SipenaColors.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: SipenaColors.border),
+        boxShadow: SipenaColors.softShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: IntrinsicHeight(
@@ -149,7 +154,9 @@ class LedgerSummaryStrip extends StatelessWidget {
           children: [
             Container(
               width: 310,
-              color: SipenaColors.primary,
+              decoration: const BoxDecoration(
+                gradient: SipenaColors.botanicalGradient,
+              ),
               padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

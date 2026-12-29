@@ -94,16 +94,27 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: SipenaColors.surface,
+      backgroundColor: SipenaColors.bg,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
+              constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: SipenaColors.surface,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: SipenaColors.border),
+                      boxShadow: SipenaColors.softShadow,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                   Text(
                     widget.store.settings.schoolName.toUpperCase(),
                     style: const TextStyle(
@@ -287,9 +298,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: const Text('Buka Meja Web Pengelola'),
                     ),
                   ],
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   const Text(
                     'SIPENA PAUD · Sekretariat POS PAUD Tunas Ceria',
+                    textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 11, color: SipenaColors.muted),
                   ),
                 ],
