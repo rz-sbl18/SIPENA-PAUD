@@ -430,6 +430,11 @@ class InMemorySipenaRepository implements SipenaRepository {
     if (amount <= 0) {
       throw ArgumentError('Nominal setoran harus lebih dari Rp 0.');
     }
+    if (amount < _settings.minDeposit) {
+      throw ArgumentError(
+        'Setoran minimal ${formatRupiah(_settings.minDeposit)}.',
+      );
+    }
     final index = _students.indexWhere((s) => s.bookNo == bookNo);
     if (index == -1) {
       throw ArgumentError('Buku tabungan $bookNo tidak ditemukan.');

@@ -312,6 +312,11 @@ class FirebaseSipenaRepository implements SipenaRepository {
     if (amount <= 0) {
       throw ArgumentError('Nominal setoran harus lebih dari Rp 0.');
     }
+    if (amount < _settings.minDeposit) {
+      throw ArgumentError(
+        'Setoran minimal ${formatRupiah(_settings.minDeposit)}.',
+      );
+    }
     final student = findStudent(bookNo);
     if (!student.isActive) {
       throw ArgumentError('${student.name} sudah nonaktif, transaksi ditolak.');
@@ -358,6 +363,14 @@ class FirebaseSipenaRepository implements SipenaRepository {
     if (amount > student.balance) {
       throw ArgumentError(
         'Saldo ${student.name} tidak mencukupi (${formatRupiah(student.balance)}).',
+      );
+    }
+    if (_currentUserProfile?.role == UserRole.teacher &&
+        amount > _settings.teacherWithdrawalLimit) {
+      throw ArgumentError(
+        'Penarikan oleh guru maksimal '
+        '${formatRupiah(_settings.teacherWithdrawalLimit)} per transaksi. '
+        'Minta admin yang mencatat penarikan ini.',
       );
     }
     final mutation = CashMutation(

@@ -129,6 +129,23 @@ service cloud.firestore {
           data.studentBookNo is string;
     }
 
+    // Batas A6: setoran minimum dan batas penarikan guru, dibaca dari
+    // settings/school; dokumen belum ada berarti pakai bawaan 5000/50000.
+    function schoolSettings() {
+      let path = /databases/$(database)/documents/settings/school;
+      return exists(path) ? get(path).data : {};
+    }
+
+    function withinMoneyLimits() {
+      let data = request.resource.data;
+      let settings = schoolSettings();
+      let minDeposit = settings.get('minDeposit', 5000);
+      let teacherLimit = settings.get('teacherWithdrawalLimit', 50000);
+      return (data.isCredit == true && data.amount >= minDeposit) ||
+          (data.isCredit == false &&
+              (!isTeacher() || data.amount <= teacherLimit));
+    }
+
     // Kode aktivasi tidak pernah dibaca klien selain admin. Pencocokan kode
     // dilakukan di sini lewat validParentRegistration.
     match /activation_codes/{bookNo} {
@@ -150,7 +167,8 @@ service cloud.firestore {
     match /mutations/{receiptNo} {
       allow read: if isStaff() || isParentOf(resource.data.studentBookNo);
       allow create: if isStaff() && validMutation() &&
-          studentIsActive(request.resource.data.studentBookNo);
+          studentIsActive(request.resource.data.studentBookNo) &&
+          withinMoneyLimits();
       allow update, delete: if false;
     }
 
