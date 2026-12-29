@@ -278,6 +278,31 @@ extension _WebAdminCommSection on _WebShellState {
         for (final ann in announcements) ...[
           LedgerCard(
             headerTitle: '${ann.category} · ${ann.dateLabel}',
+            headerAction: ann.id.isEmpty
+                ? null
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextButton(
+                        onPressed: () => _openEditAnnouncementDialog(ann),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          minimumSize: const Size(0, 28),
+                        ),
+                        child: const Text('Ubah', style: TextStyle(fontSize: 12)),
+                      ),
+                      TextButton(
+                        onPressed: () => _openDeleteAnnouncementDialog(ann),
+                        style: TextButton.styleFrom(
+                          foregroundColor: SipenaColors.error,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          minimumSize: const Size(0, 28),
+                        ),
+                        child:
+                            const Text('Hapus', style: TextStyle(fontSize: 12)),
+                      ),
+                    ],
+                  ),
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -307,6 +332,190 @@ extension _WebAdminCommSection on _WebShellState {
         ],
       ],
     );
+  }
+
+  Future<void> _openEditAnnouncementDialog(SchoolAnnouncement ann) async {
+    final categoryCtrl = TextEditingController(text: ann.category);
+    final titleCtrl = TextEditingController(text: ann.title);
+    final bodyCtrl = TextEditingController(text: ann.body);
+
+    final updated = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        String? errorText;
+        var saving = false;
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return AlertDialog(
+              backgroundColor: SipenaColors.surface,
+              title: Text(
+                'Ubah Pengumuman',
+                style: SipenaTheme.headingStyle(18),
+              ),
+              content: SizedBox(
+                width: 460,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: categoryCtrl,
+                      decoration: const InputDecoration(labelText: 'Kategori'),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: titleCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Judul Pengumuman',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: bodyCtrl,
+                      maxLines: 4,
+                      decoration: const InputDecoration(
+                        labelText: 'Isi Pengumuman',
+                      ),
+                    ),
+                    if (errorText != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        errorText!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: SipenaColors.error,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                OutlinedButton(
+                  onPressed: saving ? null : () => Navigator.of(ctx).pop(false),
+                  child: const Text('Batal'),
+                ),
+                FilledButton(
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          setModalState(() {
+                            saving = true;
+                            errorText = null;
+                          });
+                          try {
+                            await widget.store.updateAnnouncement(
+                              id: ann.id,
+                              category: categoryCtrl.text,
+                              title: titleCtrl.text,
+                              body: bodyCtrl.text,
+                            );
+                            if (ctx.mounted) Navigator.of(ctx).pop(true);
+                          } on ArgumentError catch (err) {
+                            setModalState(() {
+                              saving = false;
+                              errorText = '${err.message}';
+                            });
+                          } on StateError catch (err) {
+                            setModalState(() {
+                              saving = false;
+                              errorText = err.message;
+                            });
+                          }
+                        },
+                  child: Text(saving ? 'Menyimpan...' : 'Simpan Perubahan'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (updated == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pengumuman berhasil diperbarui.')),
+      );
+    }
+  }
+
+  Future<void> _openDeleteAnnouncementDialog(SchoolAnnouncement ann) async {
+    final deleted = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        var saving = false;
+        String? errorText;
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return AlertDialog(
+              backgroundColor: SipenaColors.surface,
+              title: Text(
+                'Hapus Pengumuman',
+                style: SipenaTheme.headingStyle(18),
+              ),
+              content: SizedBox(
+                width: 400,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Hapus pengumuman "${ann.title}"? Tindakan ini tidak dapat dibatalkan.',
+                      style: const TextStyle(fontSize: 13, height: 1.45),
+                    ),
+                    if (errorText != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        errorText!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: SipenaColors.error,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                OutlinedButton(
+                  onPressed: saving ? null : () => Navigator.of(ctx).pop(false),
+                  child: const Text('Batal'),
+                ),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: SipenaColors.error,
+                  ),
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          setModalState(() {
+                            saving = true;
+                            errorText = null;
+                          });
+                          try {
+                            await widget.store.deleteAnnouncement(ann.id);
+                            if (ctx.mounted) Navigator.of(ctx).pop(true);
+                          } on StateError catch (err) {
+                            setModalState(() {
+                              saving = false;
+                              errorText = err.message;
+                            });
+                          }
+                        },
+                  child: Text(saving ? 'Menghapus...' : 'Hapus'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (deleted == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pengumuman berhasil dihapus.')),
+      );
+    }
   }
 
   Widget _buildUsers() {
