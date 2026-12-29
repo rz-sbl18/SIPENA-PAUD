@@ -15,6 +15,7 @@ class StudentBook {
     required this.balance,
     required this.totalDeposits,
     required this.totalWithdrawals,
+    this.isActive = true,
   });
 
   final String bookNo;
@@ -32,30 +33,42 @@ class StudentBook {
   final int balance;
   final int totalDeposits;
   final int totalWithdrawals;
+  // false = siswa nonaktif (sudah keluar); data dan saldo tetap tersimpan.
+  final bool isActive;
 
   StudentBook copyWith({
+    String? nis,
+    String? name,
+    String? group,
+    String? guardianName,
+    String? guardianRelation,
     String? phone,
+    String? birthInfo,
+    String? address,
+    String? healthNote,
     bool? isParentActive,
     int? balance,
     int? totalDeposits,
     int? totalWithdrawals,
+    bool? isActive,
   }) {
     return StudentBook(
       bookNo: bookNo,
-      nis: nis,
-      name: name,
-      group: group,
-      guardianName: guardianName,
-      guardianRelation: guardianRelation,
+      nis: nis ?? this.nis,
+      name: name ?? this.name,
+      group: group ?? this.group,
+      guardianName: guardianName ?? this.guardianName,
+      guardianRelation: guardianRelation ?? this.guardianRelation,
       phone: phone ?? this.phone,
-      birthInfo: birthInfo,
-      address: address,
-      healthNote: healthNote,
+      birthInfo: birthInfo ?? this.birthInfo,
+      address: address ?? this.address,
+      healthNote: healthNote ?? this.healthNote,
       activationCode: activationCode,
       isParentActive: isParentActive ?? this.isParentActive,
       balance: balance ?? this.balance,
       totalDeposits: totalDeposits ?? this.totalDeposits,
       totalWithdrawals: totalWithdrawals ?? this.totalWithdrawals,
+      isActive: isActive ?? this.isActive,
     );
   }
 
@@ -76,6 +89,7 @@ class StudentBook {
       balance: ((map['balance'] ?? 0) as num).toInt(),
       totalDeposits: ((map['totalDeposits'] ?? 0) as num).toInt(),
       totalWithdrawals: ((map['totalWithdrawals'] ?? 0) as num).toInt(),
+      isActive: (map['isActive'] ?? true) as bool,
     );
   }
 
@@ -96,6 +110,7 @@ class StudentBook {
       'balance': balance,
       'totalDeposits': totalDeposits,
       'totalWithdrawals': totalWithdrawals,
+      'isActive': isActive,
     };
   }
 }
