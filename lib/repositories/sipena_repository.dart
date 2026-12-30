@@ -10,6 +10,64 @@ import '../models/school_settings.dart';
 import '../models/student_book.dart';
 import '../models/user_role.dart';
 
+/// Validasi kebijakan penarikan tabungan:
+/// - Saldo tidak boleh minus (tanpa syarat saldo minimal).
+/// - Guru: maks [teacherWithdrawalLimit] sekali tarik & 1x per 7 hari per siswa.
+/// - Darurat (Admin): boleh melewati kedua batas, wajib mengisi alasan.
+void validateWithdrawalPolicy({
+  required StudentBook student,
+  required int amount,
+  required String description,
+  required int teacherWithdrawalLimit,
+  required Iterable<CashMutation> existingMutations,
+  UserRole? actorRole,
+  DateTime? now,
+}) {
+  if (amount <= 0) {
+    throw ArgumentError('Nominal penarikan harus lebih dari Rp 0.');
+  }
+  if (!student.isActive) {
+    throw ArgumentError('${student.name} sudah nonaktif, transaksi ditolak.');
+  }
+  if (amount > student.balance) {
+    throw ArgumentError(
+      'Saldo ${student.name} tidak mencukupi (${formatRupiah(student.balance)}).',
+    );
+  }
+
+  final checkTime = now ?? DateTime.now();
+  final exceedsAmount = amount > teacherWithdrawalLimit;
+  final hasRecentWithdrawal = existingMutations.any((m) {
+    final createdAt = m.createdAt;
+    if (m.isCredit || m.studentBookNo != student.bookNo || createdAt == null) {
+      return false;
+    }
+    return !checkTime.isBefore(createdAt) &&
+        checkTime.difference(createdAt) < const Duration(days: 7);
+  });
+
+  if (actorRole == UserRole.teacher) {
+    if (exceedsAmount) {
+      throw ArgumentError(
+        'Penarikan oleh guru maksimal '
+        '${formatRupiah(teacherWithdrawalLimit)} per transaksi. '
+        'Untuk keadaan darurat, minta admin mencatat penarikan ini.',
+      );
+    }
+    if (hasRecentWithdrawal) {
+      throw ArgumentError(
+        'Penarikan oleh guru maksimal 1 kali dalam 7 hari per siswa. '
+        'Untuk keadaan darurat, minta admin mencatat penarikan ini.',
+      );
+    }
+  } else if ((exceedsAmount || hasRecentWithdrawal) &&
+      description.trim().isEmpty) {
+    throw ArgumentError(
+      'Penarikan darurat melewati batas guru wajib mengisi alasan penarikan.',
+    );
+  }
+}
+
 /// Kontrak sumber data SIPENA-PAUD (dapat diimplementasikan oleh
 /// InMemorySipenaRepository saat ini maupun FirebaseSipenaRepository nanti).
 abstract class SipenaRepository {
@@ -39,6 +97,7 @@ abstract class SipenaRepository {
     required int amount,
     required String description,
     required String recorder,
+    UserRole? actorRole,
   });
 
   StudentBook activateParentAccount({
@@ -480,23 +539,26 @@ class InMemorySipenaRepository implements SipenaRepository {
     required int amount,
     required String description,
     required String recorder,
+    UserRole? actorRole,
   }) async {
-    if (amount <= 0) {
-      throw ArgumentError('Nominal penarikan harus lebih dari Rp 0.');
-    }
     final index = _students.indexWhere((s) => s.bookNo == bookNo);
     if (index == -1) {
       throw ArgumentError('Buku tabungan $bookNo tidak ditemukan.');
     }
     final student = _students[index];
-    if (!student.isActive) {
-      throw ArgumentError('${student.name} sudah nonaktif, transaksi ditolak.');
-    }
-    if (amount > student.balance) {
-      throw ArgumentError(
-        'Saldo ${student.name} tidak mencukupi (${formatRupiah(student.balance)}).',
-      );
-    }
+    final resolvedRole = actorRole ??
+        _users
+            .where((u) => u.name.toLowerCase() == recorder.trim().toLowerCase())
+            .map((u) => u.role)
+            .firstOrNull;
+    validateWithdrawalPolicy(
+      student: student,
+      amount: amount,
+      description: description,
+      teacherWithdrawalLimit: _settings.teacherWithdrawalLimit,
+      existingMutations: _mutations,
+      actorRole: resolvedRole,
+    );
     final updated = student.copyWith(
       balance: student.balance - amount,
       totalWithdrawals: student.totalWithdrawals + amount,

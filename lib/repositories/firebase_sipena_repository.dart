@@ -355,27 +355,17 @@ class FirebaseSipenaRepository implements SipenaRepository {
     required int amount,
     required String description,
     required String recorder,
+    UserRole? actorRole,
   }) async {
-    if (amount <= 0) {
-      throw ArgumentError('Nominal penarikan harus lebih dari Rp 0.');
-    }
     final student = findStudent(bookNo);
-    if (!student.isActive) {
-      throw ArgumentError('${student.name} sudah nonaktif, transaksi ditolak.');
-    }
-    if (amount > student.balance) {
-      throw ArgumentError(
-        'Saldo ${student.name} tidak mencukupi (${formatRupiah(student.balance)}).',
-      );
-    }
-    if (_currentUserProfile?.role == UserRole.teacher &&
-        amount > _settings.teacherWithdrawalLimit) {
-      throw ArgumentError(
-        'Penarikan oleh guru maksimal '
-        '${formatRupiah(_settings.teacherWithdrawalLimit)} per transaksi. '
-        'Minta admin yang mencatat penarikan ini.',
-      );
-    }
+    validateWithdrawalPolicy(
+      student: student,
+      amount: amount,
+      description: description,
+      teacherWithdrawalLimit: _settings.teacherWithdrawalLimit,
+      existingMutations: _mutations,
+      actorRole: actorRole ?? _currentUserProfile?.role,
+    );
     final mutation = CashMutation(
       receiptNo: generateReceiptNo('KK'),
       createdAt: DateTime.now(),
